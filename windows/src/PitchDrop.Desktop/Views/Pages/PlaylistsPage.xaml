@@ -1,0 +1,535 @@
+<Page
+    x:Class="PitchDrop.Desktop.Views.Pages.PlaylistsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:PitchDrop.Desktop.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="PlaylistsPage"
+    d:DataContext="{d:DesignInstance local:PlaylistsPage, IsDesignTimeCreatable=False}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+
+        <Style x:Key="FluentPlaylistItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border
+                            x:Name="ItemBorder"
+                            Padding="10,8"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border
+                                    x:Name="ActiveIndicator"
+                                    Grid.Column="0"
+                                    Width="3"
+                                    Height="18"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                    CornerRadius="2"
+                                    Visibility="Collapsed" />
+
+                                <ContentPresenter
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                                <Setter TargetName="ActiveIndicator" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="0,0,0,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TextBlock
+            Grid.Row="0"
+            Margin="0,0,0,16"
+            FontTypography="Title"
+            Text="Playlists" />
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!--  Columna izquierda: Lista de playlists  -->
+            <Border
+                Grid.Column="0"
+                Padding="16"
+                VerticalAlignment="Stretch"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ui:TextBox
+                            Grid.Column="0"
+                            Margin="0,0,8,0"
+                            PlaceholderText="Nueva playlist..."
+                            Text="{Binding ViewModel.NewPlaylistName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            <ui:TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding ViewModel.CreatePlaylistCommand}" />
+                            </ui:TextBox.InputBindings>
+                        </ui:TextBox>
+
+                        <ui:Button
+                            Grid.Column="1"
+                            Height="34"
+                            Appearance="Primary"
+                            Command="{Binding ViewModel.CreatePlaylistCommand}"
+                            Icon="{ui:SymbolIcon Add24}"
+                            ToolTip="Crear playlist" />
+                    </Grid>
+
+                    <StackPanel
+                        Grid.Row="2"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Visibility="{Binding ViewModel.IsPlaylistsEmpty, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <ui:SymbolIcon
+                            Margin="0,0,0,8"
+                            FontSize="28"
+                            Opacity="0.65"
+                            Symbol="AppsList24" />
+                        <ui:TextBlock
+                            HorizontalAlignment="Center"
+                            FontTypography="BodyStrong"
+                            Text="Sin playlists" />
+                        <ui:TextBlock
+                            Margin="0,4,0,0"
+                            HorizontalAlignment="Center"
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="Crea tu primera lista arriba." />
+                    </StackPanel>
+
+                    <ListBox
+                        Grid.Row="2"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ItemContainerStyle="{StaticResource FluentPlaylistItemStyle}"
+                        ItemsSource="{Binding ViewModel.Playlists, Mode=OneWay}"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        SelectedItem="{Binding ViewModel.SelectedPlaylist, Mode=TwoWay}"
+                        Visibility="{Binding ViewModel.HasPlaylists, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border
+                                        Grid.Column="0"
+                                        Width="34"
+                                        Height="34"
+                                        Margin="0,0,10,0"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                        CornerRadius="6">
+                                        <ui:SymbolIcon
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            FontSize="16"
+                                            Symbol="MusicNote220" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <ui:TextBlock
+                                            FontTypography="BodyStrong"
+                                            Text="{Binding Name, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <ui:TextBlock
+                                            Appearance="Secondary"
+                                            FontTypography="Caption"
+                                            Text="{Binding TrackCountText, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!--  Columna derecha: Detalle de playlist seleccionada + Zona Drag & Drop  -->
+            <Border
+                x:Name="PlaylistDropZone"
+                Grid.Column="2"
+                Padding="20"
+                VerticalAlignment="Stretch"
+                AllowDrop="True"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                DragEnter="PlaylistDropZone_DragEnter"
+                DragLeave="PlaylistDropZone_DragLeave"
+                DragOver="PlaylistDropZone_DragOver"
+                Drop="PlaylistDropZone_Drop">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!--  Cabecera de la playlist  -->
+                    <Grid Grid.Row="0" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Grid.Column="0"
+                            Width="48"
+                            Height="48"
+                            Margin="0,0,14,0"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            CornerRadius="8"
+                            Visibility="{Binding ViewModel.HasSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                            <ui:SymbolIcon
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="22"
+                                Symbol="MusicNote224" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <ui:TextBlock
+                                FontTypography="Subtitle"
+                                Text="{Binding ViewModel.SelectedPlaylistTitle, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                            <ui:TextBlock
+                                Margin="0,2,0,0"
+                                Appearance="Secondary"
+                                FontTypography="Caption"
+                                Text="{Binding ViewModel.SelectedPlaylistSummary, Mode=OneWay}"
+                                Visibility="{Binding ViewModel.HasSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <ui:Button
+                            Grid.Column="2"
+                            Margin="8,0,0,0"
+                            Appearance="Primary"
+                            Command="{Binding ViewModel.PlayPlaylistCommand}"
+                            Content="Reproducir"
+                            Icon="{ui:SymbolIcon Play24}" />
+
+                        <ui:Button
+                            Grid.Column="3"
+                            Margin="8,0,0,0"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.AddFilesFromDialogCommand}"
+                            Content="Agregar archivos"
+                            Icon="{ui:SymbolIcon FolderOpen24}" />
+
+                        <ui:Button
+                            Grid.Column="4"
+                            Margin="8,0,0,0"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.StartRenameCommand}"
+                            Icon="{ui:SymbolIcon Edit20}"
+                            ToolTip="Renombrar playlist" />
+
+                        <ui:Button
+                            Grid.Column="5"
+                            Margin="8,0,0,0"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.DeleteSelectedPlaylistCommand}"
+                            Icon="{ui:SymbolIcon Delete24}"
+                            ToolTip="Eliminar playlist" />
+                    </Grid>
+
+                    <Border
+                        Grid.Row="1"
+                        Height="1"
+                        Margin="0,0,0,16"
+                        Background="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        Visibility="{Binding ViewModel.HasSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+
+                    <!--  Formulario inline de renombrado  -->
+                    <Grid
+                        Grid.Row="2"
+                        Margin="0,0,0,16"
+                        Visibility="{Binding ViewModel.IsRenaming, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ui:TextBox
+                            Grid.Column="0"
+                            Margin="0,0,8,0"
+                            PlaceholderText="Nuevo nombre..."
+                            Text="{Binding ViewModel.RenamePlaylistName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            <ui:TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding ViewModel.ConfirmRenameCommand}" />
+                            </ui:TextBox.InputBindings>
+                        </ui:TextBox>
+
+                        <ui:Button
+                            Grid.Column="1"
+                            Margin="0,0,8,0"
+                            Appearance="Primary"
+                            Command="{Binding ViewModel.ConfirmRenameCommand}"
+                            Content="Guardar" />
+
+                        <ui:Button
+                            Grid.Column="2"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.CancelRenameCommand}"
+                            Content="Cancelar" />
+                    </Grid>
+
+                    <ui:TextBlock
+                        Grid.Row="3"
+                        Margin="0,0,0,12"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="{Binding ViewModel.StatusMessage, Mode=OneWay}"
+                        TextWrapping="Wrap">
+                        <ui:TextBlock.Style>
+                            <Style TargetType="ui:TextBlock">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:TextBlock.Style>
+                    </ui:TextBlock>
+
+                    <!--  Lista de pistas  -->
+                    <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ViewModel.SelectedTracks, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Margin="0,0,0,8"
+                                        Padding="12"
+                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <ui:Button
+                                                Grid.Column="0"
+                                                Width="36"
+                                                Height="36"
+                                                Margin="0,0,12,0"
+                                                Padding="0"
+                                                Appearance="Primary"
+                                                Command="{Binding DataContext.ViewModel.PlayFromTrackCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"
+                                                Icon="{ui:SymbolIcon Play20}"
+                                                ToolTip="Reproducir desde aquí" />
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <ui:TextBlock
+                                                    FontTypography="BodyStrong"
+                                                    Text="{Binding Title, Mode=OneWay}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <ui:TextBlock
+                                                    Appearance="Secondary"
+                                                    FontTypography="Caption"
+                                                    Text="{Binding ArtistDisplay, Mode=OneWay}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+
+                                            <ui:TextBlock
+                                                Grid.Column="2"
+                                                Margin="12,0"
+                                                VerticalAlignment="Center"
+                                                Appearance="Secondary"
+                                                FontTypography="Caption"
+                                                Text="{Binding DurationText, Mode=OneWay}" />
+
+                                            <ui:Button
+                                                Grid.Column="3"
+                                                Width="32"
+                                                Height="32"
+                                                Margin="0,0,4,0"
+                                                Padding="0"
+                                                Appearance="Secondary"
+                                                Command="{Binding DataContext.ViewModel.MoveTrackUpCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"
+                                                Icon="{ui:SymbolIcon ArrowUp20}"
+                                                ToolTip="Subir" />
+
+                                            <ui:Button
+                                                Grid.Column="4"
+                                                Width="32"
+                                                Height="32"
+                                                Margin="0,0,4,0"
+                                                Padding="0"
+                                                Appearance="Secondary"
+                                                Command="{Binding DataContext.ViewModel.MoveTrackDownCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"
+                                                Icon="{ui:SymbolIcon ArrowDown20}"
+                                                ToolTip="Bajar" />
+
+                                            <ui:Button
+                                                Grid.Column="5"
+                                                Width="32"
+                                                Height="32"
+                                                Padding="0"
+                                                Appearance="Secondary"
+                                                Command="{Binding DataContext.ViewModel.RemoveTrackFromPlaylistCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"
+                                                Icon="{ui:SymbolIcon Dismiss20}"
+                                                ToolTip="Quitar de la playlist" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!--  Estado vacío: sin selección  -->
+                    <StackPanel
+                        Grid.Row="4"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Visibility="{Binding ViewModel.HasNoSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <ui:SymbolIcon
+                            Margin="0,0,0,8"
+                            FontSize="36"
+                            Opacity="0.65"
+                            Symbol="MusicNote224" />
+                        <ui:TextBlock
+                            HorizontalAlignment="Center"
+                            FontTypography="Subtitle"
+                            Text="Selecciona una playlist" />
+                        <ui:TextBlock
+                            Margin="0,4,0,0"
+                            HorizontalAlignment="Center"
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="Elige una lista existente o crea una nueva para empezar." />
+                    </StackPanel>
+
+                    <!--  Estado vacío: playlist sin pistas  -->
+                    <Border
+                        Grid.Row="4"
+                        Padding="28"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Visibility="{Binding ViewModel.IsSelectedPlaylistEmpty, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <ui:SymbolIcon
+                                Margin="0,0,0,10"
+                                FontSize="36"
+                                Opacity="0.7"
+                                Symbol="FolderOpen24" />
+                            <ui:TextBlock
+                                HorizontalAlignment="Center"
+                                FontTypography="BodyStrong"
+                                Text="Esta playlist aún no tiene canciones" />
+                            <ui:TextBlock
+                                Margin="0,4,0,16"
+                                HorizontalAlignment="Center"
+                                Appearance="Secondary"
+                                FontTypography="Caption"
+                                Text="Arrastra archivos de audio aquí o selecciónalos desde tu PC." />
+                            <ui:Button
+                                HorizontalAlignment="Center"
+                                Appearance="Primary"
+                                Command="{Binding ViewModel.AddFilesFromDialogCommand}"
+                                Content="Agregar archivos"
+                                Icon="{ui:SymbolIcon Add24}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!--  Overlay visual durante Drag & Drop  -->
+                    <Border
+                        Grid.Row="0"
+                        Grid.RowSpan="5"
+                        Background="{DynamicResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                        BorderThickness="2"
+                        CornerRadius="8"
+                        IsHitTestVisible="False"
+                        Opacity="0.92"
+                        Visibility="{Binding ViewModel.IsDragOver, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ui:SymbolIcon
+                                Margin="0,0,0,10"
+                                FontSize="40"
+                                Symbol="ArrowDownload24" />
+                            <ui:TextBlock
+                                HorizontalAlignment="Center"
+                                FontTypography="Subtitle"
+                                Text="Suelta los archivos para agregarlos a la playlist" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

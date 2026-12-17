@@ -1,0 +1,365 @@
+<Page
+    x:Class="PitchDrop.Desktop.Views.Pages.DownloaderPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:PitchDrop.Desktop.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="DownloaderPage"
+    d:DataContext="{d:DesignInstance local:DownloaderPage, IsDesignTimeCreatable=False}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            MaxWidth="880"
+            Margin="0,0,0,24"
+            HorizontalAlignment="Stretch">
+
+            <!--  Encabezado  -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ui:TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    FontTypography="Title"
+                    Text="Descargas" />
+
+                <ui:Button
+                    Grid.Column="1"
+                    Appearance="Secondary"
+                    Command="{Binding ViewModel.RefreshToolsStatusCommand}"
+                    Content="Verificar binarios"
+                    Icon="{ui:SymbolIcon ArrowClockwise24}"
+                    Visibility="{Binding ViewModel.HasMissingTools, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+            </Grid>
+
+            <!--  Aviso de binarios externos faltantes  -->
+            <ui:InfoBar
+                Margin="0,0,0,16"
+                IsClosable="False"
+                IsOpen="{Binding ViewModel.HasMissingTools, Mode=OneWay}"
+                Message="{Binding ViewModel.MissingToolsMessage, Mode=OneWay}"
+                Severity="Warning"
+                Title="Binarios externos requeridos"
+                Visibility="{Binding ViewModel.HasMissingTools, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+
+            <!--  Tarjeta de URL y progreso  -->
+            <ui:Card Margin="0,0,0,16" Padding="20">
+                <StackPanel>
+                    <ui:TextBlock
+                        Margin="0,0,0,8"
+                        FontTypography="BodyStrong"
+                        Text="URL del video o pista" />
+
+                    <ui:TextBox
+                        Margin="0,0,0,12"
+                        IsEnabled="{Binding ViewModel.IsNotBusy, Mode=OneWay}"
+                        PlaceholderText="https://www.youtube.com/watch?v=..."
+                        Text="{Binding ViewModel.Url, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <WrapPanel Margin="0,0,0,16" Orientation="Horizontal">
+                        <ui:Button
+                            Margin="0,0,8,0"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.PreviewCommand}"
+                            Content="Previsualizar"
+                            Icon="{ui:SymbolIcon Search24}" />
+
+                        <ui:Button
+                            Margin="0,0,8,0"
+                            Appearance="Primary"
+                            Command="{Binding ViewModel.DownloadCommand}"
+                            Content="Descargar MP3"
+                            Icon="{ui:SymbolIcon ArrowDownload24}" />
+
+                        <ui:Button
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.CancelCommand}"
+                            Content="Cancelar"
+                            Icon="{ui:SymbolIcon Dismiss24}" />
+                    </WrapPanel>
+
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ProgressBar
+                            Grid.Column="0"
+                            Height="8"
+                            VerticalAlignment="Center"
+                            Maximum="100"
+                            Minimum="0"
+                            Value="{Binding ViewModel.DownloadProgress, Mode=OneWay}" />
+
+                        <ui:TextBlock
+                            Grid.Column="1"
+                            Width="52"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="{Binding ViewModel.ProgressText, Mode=OneWay}"
+                            TextAlignment="Right" />
+                    </Grid>
+
+                    <ui:TextBlock
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="{Binding ViewModel.StatusMessage, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:Card>
+
+            <!--  Tarjeta de previsualización  -->
+            <ui:Card
+                Margin="0,0,0,16"
+                Padding="20"
+                Visibility="{Binding ViewModel.HasPreview, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border
+                        Grid.Column="0"
+                        Width="160"
+                        Height="90"
+                        Margin="0,0,16,0"
+                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                        CornerRadius="6">
+                        <Image
+                            Source="{Binding ViewModel.PreviewMetadata.ThumbnailUrl, Mode=OneWay}"
+                            Stretch="UniformToFill" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <ui:TextBlock
+                            FontTypography="Subtitle"
+                            Text="{Binding ViewModel.PreviewMetadata.Title, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                        <ui:TextBlock
+                            Margin="0,6,0,0"
+                            Appearance="Secondary"
+                            FontTypography="Body"
+                            Text="{Binding ViewModel.PreviewMetadata.Channel, Mode=OneWay}" />
+                        <ui:TextBlock
+                            Margin="0,4,0,0"
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="{Binding ViewModel.PreviewDurationText, Mode=OneWay, StringFormat='Duración: {0}'}" />
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
+            <!--  Tarjeta de descarga completada  -->
+            <ui:Card
+                Margin="0,0,0,16"
+                Padding="20"
+                Visibility="{Binding ViewModel.HasDownloadedFile, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <ui:TextBlock
+                            FontTypography="BodyStrong"
+                            Text="Archivo listo para reproducir" />
+                        <ui:TextBlock
+                            Margin="0,4,0,0"
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="{Binding ViewModel.DownloadedFilePath, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ui:Button
+                        Grid.Column="1"
+                        Margin="16,0,0,0"
+                        Appearance="Primary"
+                        Command="{Binding ViewModel.LoadInPlayerCommand}"
+                        Content="Cargar en reproductor"
+                        Icon="{ui:SymbolIcon Play24}" />
+                </Grid>
+            </ui:Card>
+
+            <!--  Tarjeta de carpeta de destino  -->
+            <ui:Card Margin="0,0,0,20" Padding="20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <ui:TextBlock
+                            FontTypography="BodyStrong"
+                            Text="Carpeta de descargas" />
+                        <ui:TextBlock
+                            Margin="0,4,0,0"
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="{Binding ViewModel.DownloadDirectory, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ui:Button
+                        Grid.Column="1"
+                        Margin="16,0,0,0"
+                        Appearance="Secondary"
+                        Command="{Binding ViewModel.ChangeDownloadDirectoryCommand}"
+                        Content="Cambiar carpeta"
+                        Icon="{ui:SymbolIcon Folder24}" />
+                </Grid>
+            </ui:Card>
+
+            <!--  Historial de descargas  -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ui:TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    FontTypography="Subtitle"
+                    Text="Historial de descargas" />
+
+                <ui:Button
+                    Grid.Column="1"
+                    Appearance="Secondary"
+                    Command="{Binding ViewModel.ClearHistoryCommand}"
+                    Content="Limpiar historial"
+                    Icon="{ui:SymbolIcon Delete24}"
+                    Visibility="{Binding ViewModel.HasHistory, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+            </Grid>
+
+            <ui:Card
+                Padding="24"
+                Visibility="{Binding ViewModel.IsHistoryEmpty, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                <StackPanel HorizontalAlignment="Center">
+                    <ui:SymbolIcon
+                        Margin="0,0,0,8"
+                        FontSize="32"
+                        Opacity="0.65"
+                        Symbol="History24" />
+                    <ui:TextBlock
+                        HorizontalAlignment="Center"
+                        FontTypography="BodyStrong"
+                        Text="Historial de descargas vacío" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        HorizontalAlignment="Center"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Tus descargas recientes y su estado aparecerán aquí." />
+                </StackPanel>
+            </ui:Card>
+
+            <ScrollViewer
+                MaxHeight="360"
+                VerticalScrollBarVisibility="Auto"
+                Visibility="{Binding ViewModel.HasHistory, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                <ItemsControl ItemsSource="{Binding ViewModel.History, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Margin="0,0,0,8" Padding="14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <ui:SymbolIcon
+                                        Grid.Column="0"
+                                        Margin="0,0,12,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="22">
+                                        <ui:SymbolIcon.Style>
+                                            <Style TargetType="ui:SymbolIcon">
+                                                <Setter Property="Symbol" Value="Clock24" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Completed">
+                                                        <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                        <Setter Property="Symbol" Value="ErrorCircle24" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                        <Setter Property="Symbol" Value="DismissCircle24" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:SymbolIcon.Style>
+                                    </ui:SymbolIcon>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <ui:TextBlock
+                                            FontTypography="BodyStrong"
+                                            Text="{Binding Title, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <ui:TextBlock
+                                            Margin="0,2,0,0"
+                                            Appearance="Secondary"
+                                            FontTypography="Caption"
+                                            TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding ArtistDisplay, Mode=OneWay}" />
+                                            <Run Text=" • " />
+                                            <Run Text="{Binding DateText, Mode=OneWay}" />
+                                            <Run Text=" • " />
+                                            <Run Text="{Binding StatusText, Mode=OneWay}" />
+                                        </ui:TextBlock>
+                                        <ui:TextBlock
+                                            Margin="0,2,0,0"
+                                            Appearance="Secondary"
+                                            FontTypography="Caption"
+                                            Text="{Binding ErrorMessage, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis"
+                                            Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <ui:Button
+                                        Grid.Column="2"
+                                        Margin="12,0,0,0"
+                                        Appearance="Primary"
+                                        Command="{Binding DataContext.ViewModel.PlayHistoryItemCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Reproducir"
+                                        Icon="{ui:SymbolIcon Play24}"
+                                        Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+
+                                    <ui:Button
+                                        Grid.Column="3"
+                                        Margin="12,0,0,0"
+                                        Appearance="Secondary"
+                                        Command="{Binding DataContext.ViewModel.RetryHistoryItemCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Reintentar"
+                                        Icon="{ui:SymbolIcon ArrowSync24}"
+                                        Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+                                </Grid>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
