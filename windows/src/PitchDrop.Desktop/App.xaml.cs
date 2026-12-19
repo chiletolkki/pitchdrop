@@ -13,6 +13,7 @@ using PitchDrop.Desktop.Views.Windows;
 using PitchDrop.Downloader;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
+using Wpf.Ui.Appearance;
 
 namespace PitchDrop.Desktop;
 
@@ -27,6 +28,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Aplicar acento azul eléctrico vibrante (#3B82F6) sobre el tema oscuro
+        ApplicationAccentColorManager.Apply(
+            System.Windows.Media.Color.FromRgb(0x3B, 0x82, 0xF6),
+            ApplicationTheme.Dark);
 
         var services = new ServiceCollection();
         ConfigureServices(services);

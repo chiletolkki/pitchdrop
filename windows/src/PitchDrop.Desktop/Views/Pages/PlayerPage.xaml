@@ -116,14 +116,17 @@
                             Width="72"
                             Height="72"
                             Margin="0,0,16,0"
-                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            Background="{DynamicResource AccentCyanSoftBrush}"
+                            BorderBrush="{DynamicResource AccentCyanBrush}"
+                            BorderThickness="1"
                             ClipToBounds="True"
-                            CornerRadius="8">
+                            CornerRadius="10">
                             <Grid>
                                 <ui:SymbolIcon
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     FontSize="28"
+                                    Foreground="{DynamicResource AccentCyanBrush}"
                                     Symbol="MusicNote224" />
                                 <Image
                                     Source="{Binding ViewModel.ThumbnailPath, Mode=OneWay}"
@@ -152,28 +155,31 @@
                                 Visibility="{Binding ViewModel.HasTrack, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
                                 <Border
                                     Margin="0,0,6,0"
-                                    Padding="8,2"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Padding="8,3"
+                                    Background="{DynamicResource DiscordBlurpleSoftBrush}"
                                     CornerRadius="4">
                                     <ui:TextBlock
                                         FontTypography="Caption"
+                                        Foreground="{DynamicResource DiscordBlurpleTextBrush}"
                                         Text="{Binding ViewModel.PitchDisplay, Mode=OneWay, StringFormat='Tono: {0}'}" />
                                 </Border>
                                 <Border
                                     Margin="0,0,6,0"
-                                    Padding="8,2"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Padding="8,3"
+                                    Background="{DynamicResource DiscordGreenSoftBrush}"
                                     CornerRadius="4">
                                     <ui:TextBlock
                                         FontTypography="Caption"
+                                        Foreground="{DynamicResource DiscordGreenTextBrush}"
                                         Text="{Binding ViewModel.TempoDisplay, Mode=OneWay, StringFormat='Velocidad: {0}'}" />
                                 </Border>
                                 <Border
-                                    Padding="8,2"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Padding="8,3"
+                                    Background="{DynamicResource DiscordFuchsiaSoftBrush}"
                                     CornerRadius="4">
                                     <ui:TextBlock
                                         FontTypography="Caption"
+                                        Foreground="{DynamicResource DiscordFuchsiaTextBrush}"
                                         Text="{Binding ViewModel.PanDisplay, Mode=OneWay, StringFormat='Balance: {0}'}" />
                                 </Border>
                             </WrapPanel>
@@ -236,8 +242,11 @@
                             Width="44"
                             Height="44"
                             Margin="0,0,8,0"
-                            Appearance="Primary"
+                            Background="{DynamicResource PlayButtonGradientBrush}"
+                            BorderThickness="0"
                             Command="{Binding ViewModel.TogglePlayPauseCommand}"
+                            CornerRadius="22"
+                            Foreground="#06141B"
                             ToolTip="{Binding ViewModel.PlayPauseText, Mode=OneWay}">
                             <ui:SymbolIcon>
                                 <ui:SymbolIcon.Style>
@@ -269,6 +278,7 @@
                             <ui:SymbolIcon
                                 Margin="0,0,8,0"
                                 VerticalAlignment="Center"
+                                Foreground="{DynamicResource AccentCyanBrush}"
                                 Symbol="Speaker224" />
                             <Slider
                                 Width="120"
@@ -305,6 +315,7 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             FontTypography="BodyStrong"
+                            Foreground="{DynamicResource AccentVioletBrush}"
                             Text="Tono (Pitch)" />
 
                         <ui:TextBlock
@@ -376,6 +387,7 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             FontTypography="BodyStrong"
+                            Foreground="{DynamicResource DiscordGreenTextBrush}"
                             Text="Velocidad (Tempo)" />
 
                         <ui:TextBlock
@@ -447,6 +459,7 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             FontTypography="BodyStrong"
+                            Foreground="{DynamicResource DiscordFuchsiaTextBrush}"
                             Text="Balance (L / R)" />
 
                         <ui:TextBlock
@@ -520,6 +533,7 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             FontTypography="BodyStrong"
+                            Foreground="{DynamicResource DiscordYellowBrush}"
                             Text="Loop A-B" />
 
                         <ui:ToggleSwitch

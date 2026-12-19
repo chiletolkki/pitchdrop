@@ -71,11 +71,33 @@
 
                     <ui:TextBlock
                         FontTypography="Body"
-                        Text="{Binding ViewModel.YtDlpStatusText, Mode=OneWay}" />
+                        Text="{Binding ViewModel.YtDlpStatusText, Mode=OneWay}">
+                        <ui:TextBlock.Style>
+                            <Style TargetType="ui:TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource DiscordYellowBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ViewModel.IsYtDlpAvailable}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource DiscordGreenTextBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:TextBlock.Style>
+                    </ui:TextBlock>
                     <ui:TextBlock
                         Margin="0,2,0,14"
                         FontTypography="Body"
-                        Text="{Binding ViewModel.FfmpegStatusText, Mode=OneWay}" />
+                        Text="{Binding ViewModel.FfmpegStatusText, Mode=OneWay}">
+                        <ui:TextBlock.Style>
+                            <Style TargetType="ui:TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource DiscordYellowBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ViewModel.IsFfmpegAvailable}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource DiscordGreenTextBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:TextBlock.Style>
+                    </ui:TextBlock>
 
                     <WrapPanel Orientation="Horizontal">
                         <ui:Button

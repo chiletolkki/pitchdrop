@@ -169,12 +169,13 @@
                                         Width="34"
                                         Height="34"
                                         Margin="0,0,10,0"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                        Background="{DynamicResource AccentVioletSoftBrush}"
                                         CornerRadius="6">
                                         <ui:SymbolIcon
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
                                             FontSize="16"
+                                            Foreground="{DynamicResource AccentVioletBrush}"
                                             Symbol="MusicNote220" />
                                     </Border>
 
@@ -235,13 +236,16 @@
                             Width="48"
                             Height="48"
                             Margin="0,0,14,0"
-                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            Background="{DynamicResource DiscordBlurpleSoftBrush}"
+                            BorderBrush="{DynamicResource DiscordBlurpleBrush}"
+                            BorderThickness="1"
                             CornerRadius="8"
                             Visibility="{Binding ViewModel.HasSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
                             <ui:SymbolIcon
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
                                 FontSize="22"
+                                Foreground="{DynamicResource DiscordBlurpleBrush}"
                                 Symbol="MusicNote224" />
                         </Border>
 
@@ -380,9 +384,12 @@
                                                 Height="36"
                                                 Margin="0,0,12,0"
                                                 Padding="0"
-                                                Appearance="Primary"
+                                                Background="{DynamicResource PlayButtonGradientBrush}"
+                                                BorderThickness="0"
                                                 Command="{Binding DataContext.ViewModel.PlayFromTrackCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                 CommandParameter="{Binding}"
+                                                CornerRadius="18"
+                                                Foreground="#06141B"
                                                 Icon="{ui:SymbolIcon Play20}"
                                                 ToolTip="Reproducir desde aquí" />
 

@@ -99,6 +99,7 @@
                             Grid.Column="0"
                             Height="8"
                             VerticalAlignment="Center"
+                            Foreground="{DynamicResource AccentCyanBrush}"
                             Maximum="100"
                             Minimum="0"
                             Value="{Binding ViewModel.DownloadProgress, Mode=OneWay}" />
@@ -295,15 +296,19 @@
                                         <ui:SymbolIcon.Style>
                                             <Style TargetType="ui:SymbolIcon">
                                                 <Setter Property="Symbol" Value="Clock24" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DiscordBlurpleBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Status}" Value="Completed">
                                                         <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DiscordGreenBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Status}" Value="Failed">
                                                         <Setter Property="Symbol" Value="ErrorCircle24" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DiscordRedBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Status}" Value="Cancelled">
                                                         <Setter Property="Symbol" Value="DismissCircle24" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DiscordYellowBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>

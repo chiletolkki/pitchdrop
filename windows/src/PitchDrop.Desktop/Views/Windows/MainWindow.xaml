@@ -13,12 +13,13 @@
     MinHeight="560"
     d:DataContext="{d:DesignInstance local:MainWindow, IsDesignTimeCreatable=False}"
     AllowDrop="True"
+    Background="{DynamicResource ApplicationBackgroundBrush}"
     DragOver="MainWindow_DragOver"
     Drop="MainWindow_Drop"
     ExtendsContentIntoTitleBar="True"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     PreviewKeyDown="MainWindow_PreviewKeyDown"
-    WindowBackdropType="Mica"
+    WindowBackdropType="None"
     WindowCornerPreference="Round"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
@@ -39,7 +40,13 @@
             x:Name="TitleBar"
             Title="{Binding ViewModel.ApplicationTitle, Mode=OneWay}"
             Grid.Row="0"
-            CloseWindowByDoubleClickOnIcon="True" />
+            CloseWindowByDoubleClickOnIcon="True">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon
+                    Foreground="{DynamicResource AccentCyanBrush}"
+                    Symbol="MusicNote224" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <ui:InfoBar
             Grid.Row="1"
@@ -65,6 +72,7 @@
             x:Name="RootNavigation"
             Grid.Row="2"
             Padding="24"
+            Background="{DynamicResource DiscordContentBackgroundBrush}"
             FooterMenuItemsSource="{Binding ViewModel.FooterMenuItems, Mode=OneWay}"
             IsBackButtonVisible="Collapsed"
             MenuItemsSource="{Binding ViewModel.MenuItems, Mode=OneWay}"
@@ -81,13 +89,14 @@
         <!--  Mini-reproductor global  -->
         <Border
             Grid.Row="3"
-            Background="{DynamicResource LayerFillColorDefaultBrush}"
+            Background="{DynamicResource DiscordMiniPlayerBackgroundBrush}"
             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0"
             Visibility="{Binding ViewModel.ShowMiniPlayer, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
             <StackPanel>
                 <ProgressBar
                     Height="3"
+                    Foreground="{DynamicResource AccentCyanBrush}"
                     Maximum="{Binding ViewModel.Player.DurationSeconds, Mode=OneWay}"
                     Minimum="0"
                     Value="{Binding ViewModel.Player.PositionSeconds, Mode=OneWay}" />
@@ -158,8 +167,11 @@
                             Height="36"
                             Margin="0,0,6,0"
                             Padding="0"
-                            Appearance="Primary"
+                            Background="{DynamicResource PlayButtonGradientBrush}"
+                            BorderThickness="0"
                             Command="{Binding ViewModel.Player.TogglePlayPauseCommand}"
+                            CornerRadius="18"
+                            Foreground="#06141B"
                             ToolTip="{Binding ViewModel.Player.PlayPauseText, Mode=OneWay}">
                             <ui:SymbolIcon>
                                 <ui:SymbolIcon.Style>

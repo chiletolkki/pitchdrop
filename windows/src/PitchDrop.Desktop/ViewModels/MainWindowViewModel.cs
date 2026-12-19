@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PitchDrop.Desktop.Services;
@@ -81,25 +82,25 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         new NavigationViewItem
         {
             Content = "Reproductor",
-            Icon = new SymbolIcon { Symbol = SymbolRegular.Play24 },
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Play24, Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE)) },
             TargetPageType = typeof(PlayerPage)
         },
         new NavigationViewItem
         {
             Content = "Descargas",
-            Icon = new SymbolIcon { Symbol = SymbolRegular.ArrowDownload24 },
+            Icon = new SymbolIcon { Symbol = SymbolRegular.ArrowDownload24, Foreground = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99)) },
             TargetPageType = typeof(DownloaderPage)
         },
         new NavigationViewItem
         {
             Content = "Biblioteca",
-            Icon = new SymbolIcon { Symbol = SymbolRegular.Library24 },
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Library24, Foreground = new SolidColorBrush(Color.FromRgb(0xA7, 0x8B, 0xFA)) },
             TargetPageType = typeof(LibraryPage)
         },
         new NavigationViewItem
         {
             Content = "Playlists",
-            Icon = new SymbolIcon { Symbol = SymbolRegular.AppsList24 },
+            Icon = new SymbolIcon { Symbol = SymbolRegular.AppsList24, Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x72, 0xB6)) },
             TargetPageType = typeof(PlaylistsPage)
         }
     ];
@@ -112,7 +113,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         new NavigationViewItem
         {
             Content = "Configuración",
-            Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24 },
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24, Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)) },
             TargetPageType = typeof(SettingsPage)
         }
     ];
