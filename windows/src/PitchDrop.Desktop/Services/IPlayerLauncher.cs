@@ -33,6 +33,39 @@ public interface IPlayerLauncher
     void SeekRelative(TimeSpan delta);
 
     /// <summary>
+    /// Desplaza la reproducción al porcentaje indicado de la pista actual (0.0 a 1.0).
+    /// </summary>
+    /// <param name="ratio">Proporción entre 0.0 (inicio) y 1.0 (final).</param>
+    void SeekToPercent(double ratio);
+
+    /// <summary>
+    /// Ajusta el volumen de forma relativa en porcentaje.
+    /// </summary>
+    /// <param name="deltaPercent">Cambio porcentual de volumen.</param>
+    void AdjustVolume(double deltaPercent);
+
+    /// <summary>
+    /// Alterna el silencio del reproductor.
+    /// </summary>
+    void ToggleMute();
+
+    /// <summary>
+    /// Ajusta la velocidad (tempo) de forma relativa en porcentaje.
+    /// </summary>
+    /// <param name="deltaPercent">Cambio porcentual de velocidad.</param>
+    void AdjustTempo(double deltaPercent);
+
+    /// <summary>
+    /// Avanza a la siguiente pista de la cola o biblioteca.
+    /// </summary>
+    void NextTrack();
+
+    /// <summary>
+    /// Retrocede a la pista anterior de la cola o biblioteca.
+    /// </summary>
+    void PreviousTrack();
+
+    /// <summary>
     /// Ajusta el tono de forma relativa en semitonos.
     /// </summary>
     /// <param name="deltaSemitones">Cambio en semitonos.</param>

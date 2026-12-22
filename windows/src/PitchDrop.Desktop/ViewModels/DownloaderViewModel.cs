@@ -24,7 +24,12 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
     private readonly ILibraryNotifier _libraryNotifier;
     private readonly INotificationService _notificationService;
     private CancellationTokenSource? _cts;
+    private string? _previewRequestUrl;
+    private IReadOnlyList<MediaMetadata>? _previewPlaylistEntries;
     private bool _disposed;
+
+    [ObservableProperty]
+    private bool _downloadFullPlaylist;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(DownloadCommand))]
@@ -140,23 +145,83 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool IsHistoryEmpty => History.Count == 0;
 
+    partial void OnUrlChanged(string value)
+    {
+        string normalized = value?.Trim() ?? string.Empty;
+        if (PreviewMetadata is not null
+            && !string.Equals(_previewRequestUrl, normalized, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(PreviewMetadata.SourceUrl, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            PreviewMetadata = null;
+            _previewRequestUrl = null;
+            _previewPlaylistEntries = null;
+        }
+    }
+
     private bool CanStartOperation() => !IsBusy && !string.IsNullOrWhiteSpace(Url);
 
     [RelayCommand(CanExecute = nameof(CanStartOperation))]
     private async Task PreviewAsync()
     {
-        string targetUrl = Url.Trim();
+        List<string> urls = ParseInputUrls(Url);
+        if (urls.Count == 0)
+        {
+            return;
+        }
+
         CancellationToken ct = ResetCancellationTokenSource();
 
         IsBusy = true;
         HasError = false;
+        PreviewMetadata = null;
+        _previewRequestUrl = null;
+        _previewPlaylistEntries = null;
+
+        if (urls.Count > 1)
+        {
+            StatusMessage = $"Se detectaron {urls.Count} enlaces listos para descargar por lotes.";
+            IsBusy = false;
+            return;
+        }
+
+        string targetUrl = urls[0];
         StatusMessage = "Consultando metadatos...";
 
         try
         {
-            MediaMetadata metadata = await _mediaDownloader.GetMetadataAsync(targetUrl, ct);
-            PreviewMetadata = metadata;
-            StatusMessage = "Metadatos obtenidos correctamente.";
+            if (IsDedicatedPlaylistUrl(targetUrl) || (DownloadFullPlaylist && HasPlaylistParameter(targetUrl)))
+            {
+                MediaPlaylistMetadata playlist = await _mediaDownloader.GetPlaylistEntriesAsync(targetUrl, ct);
+                if (playlist.Entries.Count == 0)
+                {
+                    HasError = true;
+                    StatusMessage = "No se encontraron pistas disponibles en la playlist.";
+                    return;
+                }
+
+                TimeSpan totalDuration = TimeSpan.FromSeconds(
+                    playlist.Entries.Sum(e => Math.Max(0, e.Duration.TotalSeconds)));
+                string? firstThumb = playlist.Entries
+                    .Select(e => e.ThumbnailUrl)
+                    .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+
+                _previewPlaylistEntries = playlist.Entries;
+                _previewRequestUrl = targetUrl;
+                PreviewMetadata = new MediaMetadata(
+                    playlist.Title,
+                    $"{playlist.Entries.Count} pistas en la playlist",
+                    totalDuration,
+                    firstThumb,
+                    targetUrl);
+                StatusMessage = $"Playlist detectada: {playlist.Entries.Count} pistas listas para descargar.";
+            }
+            else
+            {
+                MediaMetadata metadata = await _mediaDownloader.GetMetadataAsync(targetUrl, ct);
+                _previewRequestUrl = targetUrl;
+                PreviewMetadata = metadata;
+                StatusMessage = "Metadatos obtenidos correctamente.";
+            }
         }
         catch (OperationCanceledException)
         {
@@ -177,7 +242,23 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanStartOperation))]
     private async Task DownloadAsync()
     {
-        string targetUrl = Url.Trim();
+        List<string> urls = ParseInputUrls(Url);
+        if (urls.Count == 0)
+        {
+            return;
+        }
+
+        bool isBatchOrPlaylist = urls.Count > 1
+            || IsDedicatedPlaylistUrl(urls[0])
+            || (DownloadFullPlaylist && HasPlaylistParameter(urls[0]));
+
+        if (isBatchOrPlaylist)
+        {
+            await DownloadBatchOrPlaylistAsync(urls);
+            return;
+        }
+
+        string targetUrl = urls[0];
         CancellationToken ct = ResetCancellationTokenSource();
 
         IsBusy = true;
@@ -194,7 +275,7 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
                 : $"Descargando... {percent:0.0}%";
         });
 
-        bool hasMatchingPreview = HasMatchingPreview(targetUrl);
+        MediaMetadata? matchingPreview = HasMatchingPreview(targetUrl) ? PreviewMetadata : null;
         DownloadHistoryItem? historyItem = null;
 
         try
@@ -202,10 +283,10 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
             historyItem = await _downloadHistoryRepository.AddAsync(new DownloadHistoryItem
             {
                 Url = targetUrl,
-                Title = hasMatchingPreview && !string.IsNullOrWhiteSpace(PreviewMetadata!.Title)
-                    ? PreviewMetadata.Title
+                Title = matchingPreview is not null && !string.IsNullOrWhiteSpace(matchingPreview.Title)
+                    ? matchingPreview.Title
                     : targetUrl,
-                Artist = hasMatchingPreview ? PreviewMetadata!.Channel : string.Empty,
+                Artist = matchingPreview?.Channel ?? string.Empty,
                 Status = DownloadStatus.InProgress,
                 CreatedAt = DateTime.UtcNow
             }, CancellationToken.None);
@@ -220,12 +301,12 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
 
             DownloadProgress = 100.0;
             DownloadedFilePath = filePath;
-            await RegisterDownloadedTrackAsync(targetUrl, filePath, ct);
+            await RegisterDownloadedTrackAsync(targetUrl, filePath, matchingPreview, ct);
 
-            historyItem.Title = hasMatchingPreview && !string.IsNullOrWhiteSpace(PreviewMetadata!.Title)
-                ? PreviewMetadata.Title
+            historyItem.Title = matchingPreview is not null && !string.IsNullOrWhiteSpace(matchingPreview.Title)
+                ? matchingPreview.Title
                 : Path.GetFileNameWithoutExtension(filePath);
-            historyItem.Artist = hasMatchingPreview ? PreviewMetadata!.Channel : string.Empty;
+            historyItem.Artist = matchingPreview?.Channel ?? string.Empty;
             historyItem.Status = DownloadStatus.Completed;
             historyItem.FilePath = filePath;
             historyItem.ErrorMessage = null;
@@ -267,6 +348,190 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
         }
     }
 
+    private async Task DownloadBatchOrPlaylistAsync(List<string> urls)
+    {
+        CancellationToken ct = ResetCancellationTokenSource();
+
+        IsBusy = true;
+        HasError = false;
+        DownloadProgress = 0;
+        DownloadedFilePath = null;
+        StatusMessage = "Preparando lista de descargas...";
+
+        var queue = new List<(string Url, MediaMetadata? Metadata)>();
+
+        try
+        {
+            if (urls.Count == 1
+                && _previewPlaylistEntries is { Count: > 0 }
+                && string.Equals(_previewRequestUrl, urls[0], StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (MediaMetadata entry in _previewPlaylistEntries)
+                {
+                    queue.Add((entry.SourceUrl, entry));
+                }
+            }
+            else
+            {
+                foreach (string inputUrl in urls)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    if (IsDedicatedPlaylistUrl(inputUrl) || (DownloadFullPlaylist && HasPlaylistParameter(inputUrl)))
+                    {
+                        StatusMessage = "Obteniendo lista de pistas de la playlist...";
+                        MediaPlaylistMetadata playlist = await _mediaDownloader.GetPlaylistEntriesAsync(inputUrl, ct);
+                        foreach (MediaMetadata entry in playlist.Entries)
+                        {
+                            queue.Add((entry.SourceUrl, entry));
+                        }
+                    }
+                    else
+                    {
+                        queue.Add((inputUrl, null));
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "Descarga cancelada.";
+            IsBusy = false;
+            return;
+        }
+        catch (Exception ex)
+        {
+            HasError = true;
+            StatusMessage = ex.Message;
+            _notificationService.ShowError("Error en la descarga", ex.Message);
+            IsBusy = false;
+            return;
+        }
+
+        if (queue.Count == 0)
+        {
+            HasError = true;
+            StatusMessage = "No se encontraron pistas disponibles para descargar.";
+            IsBusy = false;
+            return;
+        }
+
+        int completedCount = 0;
+        int failedCount = 0;
+
+        try
+        {
+            for (int i = 0; i < queue.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                (string itemUrl, MediaMetadata? itemMeta) = queue[i];
+                string displayTitle = !string.IsNullOrWhiteSpace(itemMeta?.Title) ? itemMeta.Title : itemUrl;
+                int itemNumber = i + 1;
+                int totalItems = queue.Count;
+
+                DownloadHistoryItem? historyItem = null;
+
+                try
+                {
+                    historyItem = await _downloadHistoryRepository.AddAsync(new DownloadHistoryItem
+                    {
+                        Url = itemUrl,
+                        Title = displayTitle,
+                        Artist = itemMeta?.Channel ?? string.Empty,
+                        Status = DownloadStatus.InProgress,
+                        CreatedAt = DateTime.UtcNow
+                    }, CancellationToken.None);
+
+                    await LoadHistoryAsync();
+
+                    var itemProgress = new Progress<double>(percent =>
+                    {
+                        DownloadProgress = ((i + (percent / 100.0)) / totalItems) * 100.0;
+                        StatusMessage = percent >= 100.0
+                            ? $"[{itemNumber}/{totalItems}] {displayTitle} — Convirtiendo a MP3..."
+                            : $"[{itemNumber}/{totalItems}] {displayTitle} — {percent:0.0}%";
+                    });
+
+                    StatusMessage = $"[{itemNumber}/{totalItems}] Descargando {displayTitle}...";
+
+                    string filePath = await _mediaDownloader.DownloadAudioAsync(
+                        itemUrl,
+                        DownloadDirectory,
+                        itemProgress,
+                        ct);
+
+                    DownloadedFilePath = filePath;
+                    await RegisterDownloadedTrackAsync(itemUrl, filePath, itemMeta, ct);
+
+                    historyItem.Title = itemMeta is not null && !string.IsNullOrWhiteSpace(itemMeta.Title)
+                        ? itemMeta.Title
+                        : Path.GetFileNameWithoutExtension(filePath);
+                    historyItem.Artist = itemMeta?.Channel ?? string.Empty;
+                    historyItem.Status = DownloadStatus.Completed;
+                    historyItem.FilePath = filePath;
+                    historyItem.ErrorMessage = null;
+                    await _downloadHistoryRepository.UpdateAsync(historyItem, CancellationToken.None);
+                    await LoadHistoryAsync();
+
+                    completedCount++;
+                }
+                catch (OperationCanceledException)
+                {
+                    if (historyItem is not null)
+                    {
+                        historyItem.Status = DownloadStatus.Cancelled;
+                        historyItem.ErrorMessage = "Descarga cancelada por el usuario.";
+                        await _downloadHistoryRepository.UpdateAsync(historyItem, CancellationToken.None);
+                        await LoadHistoryAsync();
+                    }
+
+                    StatusMessage = $"Descarga cancelada ({completedCount} de {totalItems} completadas).";
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    if (historyItem is not null)
+                    {
+                        historyItem.Status = DownloadStatus.Failed;
+                        historyItem.ErrorMessage = ex.Message;
+                        await _downloadHistoryRepository.UpdateAsync(historyItem, CancellationToken.None);
+                        await LoadHistoryAsync();
+                    }
+
+                    failedCount++;
+                }
+            }
+
+            DownloadProgress = 100.0;
+            if (failedCount == 0)
+            {
+                StatusMessage = $"Descarga completada: {completedCount} pistas agregadas a la biblioteca.";
+                _notificationService.ShowSuccess("Descarga por lotes completada", StatusMessage);
+            }
+            else if (completedCount > 0)
+            {
+                HasError = true;
+                StatusMessage = $"Descarga finalizada: {completedCount} completadas, {failedCount} con error.";
+                _notificationService.ShowWarning("Descarga con errores parciales", StatusMessage);
+            }
+            else
+            {
+                HasError = true;
+                StatusMessage = $"No se pudo descargar ninguna pista ({failedCount} con error).";
+                _notificationService.ShowError("Error en la descarga", StatusMessage);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = $"Descarga cancelada ({completedCount} de {queue.Count} completadas).";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(IsBusy))]
     private void Cancel()
     {
@@ -298,7 +563,11 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
         _appSettings.Save();
     }
 
-    private async Task RegisterDownloadedTrackAsync(string sourceUrl, string filePath, CancellationToken ct)
+    private async Task RegisterDownloadedTrackAsync(
+        string sourceUrl,
+        string filePath,
+        MediaMetadata? metadata,
+        CancellationToken ct)
     {
         Track? existing = await _trackRepository.GetTrackByFilePathAsync(filePath, ct);
         if (existing is not null)
@@ -306,20 +575,16 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
             return;
         }
 
-        bool hasMatchingPreview = PreviewMetadata is not null
-            && (string.Equals(PreviewMetadata.SourceUrl, sourceUrl, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(Url.Trim(), sourceUrl, StringComparison.OrdinalIgnoreCase));
-
         var track = new Track
         {
-            Title = hasMatchingPreview && !string.IsNullOrWhiteSpace(PreviewMetadata!.Title)
-                ? PreviewMetadata.Title
+            Title = metadata is not null && !string.IsNullOrWhiteSpace(metadata.Title)
+                ? metadata.Title
                 : Path.GetFileNameWithoutExtension(filePath),
-            Artist = hasMatchingPreview ? PreviewMetadata!.Channel : string.Empty,
+            Artist = metadata?.Channel ?? string.Empty,
             SourceUrl = sourceUrl,
             FilePath = filePath,
-            DurationSeconds = hasMatchingPreview ? Math.Max(0, PreviewMetadata!.Duration.TotalSeconds) : 0,
-            ThumbnailPath = hasMatchingPreview ? PreviewMetadata!.ThumbnailUrl : null,
+            DurationSeconds = metadata is not null ? Math.Max(0, metadata.Duration.TotalSeconds) : 0,
+            ThumbnailPath = metadata?.ThumbnailUrl,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -363,6 +628,8 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
 
         Url = item.Url;
         PreviewMetadata = null;
+        _previewRequestUrl = null;
+        _previewPlaylistEntries = null;
         await DownloadAsync();
     }
 
@@ -391,11 +658,41 @@ public partial class DownloaderViewModel : ObservableObject, IDisposable
         }
     }
 
+    private static List<string> ParseInputUrls(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return [];
+        }
+
+        return raw
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static bool IsDedicatedPlaylistUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+        {
+            return false;
+        }
+
+        return uri.AbsolutePath.Contains("/playlist", StringComparison.OrdinalIgnoreCase)
+            && uri.Query.Contains("list=", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasPlaylistParameter(string url)
+    {
+        return url.Contains("list=", StringComparison.OrdinalIgnoreCase);
+    }
+
     private bool HasMatchingPreview(string sourceUrl)
     {
         return PreviewMetadata is not null
-            && (string.Equals(PreviewMetadata.SourceUrl, sourceUrl, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(Url.Trim(), sourceUrl, StringComparison.OrdinalIgnoreCase));
+            && (string.Equals(_previewRequestUrl, sourceUrl, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(PreviewMetadata.SourceUrl, sourceUrl, StringComparison.OrdinalIgnoreCase));
     }
 
     private CancellationToken ResetCancellationTokenSource()

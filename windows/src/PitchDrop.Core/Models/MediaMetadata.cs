@@ -14,3 +14,12 @@ public sealed record MediaMetadata(
     TimeSpan Duration,
     string? ThumbnailUrl,
     string SourceUrl);
+
+/// <summary>
+/// Metadatos de una playlist junto con las pistas que contiene.
+/// </summary>
+/// <param name="Title">Título de la playlist.</param>
+/// <param name="Entries">Lista ordenada de entradas multimedia.</param>
+public sealed record MediaPlaylistMetadata(
+    string Title,
+    IReadOnlyList<MediaMetadata> Entries);

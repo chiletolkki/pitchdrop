@@ -18,6 +18,7 @@
     Drop="MainWindow_Drop"
     ExtendsContentIntoTitleBar="True"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Icon="pack://application:,,,/Assets/pitchdrop.ico"
     PreviewKeyDown="MainWindow_PreviewKeyDown"
     WindowBackdropType="None"
     WindowCornerPreference="Round"
@@ -42,9 +43,10 @@
             Grid.Row="0"
             CloseWindowByDoubleClickOnIcon="True">
             <ui:TitleBar.Icon>
-                <ui:SymbolIcon
-                    Foreground="{DynamicResource AccentCyanBrush}"
-                    Symbol="MusicNote224" />
+                <ui:ImageIcon
+                    Width="20"
+                    Height="20"
+                    Source="pack://application:,,,/Assets/pitchdrop.png" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 

@@ -232,47 +232,70 @@
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <ui:Button
+                        <StackPanel
                             Grid.Column="0"
-                            Width="44"
-                            Height="44"
-                            Margin="0,0,8,0"
-                            Background="{DynamicResource PlayButtonGradientBrush}"
-                            BorderThickness="0"
-                            Command="{Binding ViewModel.TogglePlayPauseCommand}"
-                            CornerRadius="22"
-                            Foreground="#06141B"
-                            ToolTip="{Binding ViewModel.PlayPauseText, Mode=OneWay}">
-                            <ui:SymbolIcon>
-                                <ui:SymbolIcon.Style>
-                                    <Style TargetType="ui:SymbolIcon">
-                                        <Setter Property="Symbol" Value="Play24" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ViewModel.IsPlaying}" Value="True">
-                                                <Setter Property="Symbol" Value="Pause24" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ui:SymbolIcon.Style>
-                            </ui:SymbolIcon>
-                        </ui:Button>
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <ui:Button
+                                Width="40"
+                                Height="40"
+                                Margin="0,0,8,0"
+                                Padding="0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.PreviousTrackCommand}"
+                                Icon="{ui:SymbolIcon Previous24}"
+                                ToolTip="Canción anterior (Shift+P)" />
 
-                        <ui:Button
-                            Grid.Column="1"
-                            Width="44"
-                            Height="44"
-                            Appearance="Secondary"
-                            Command="{Binding ViewModel.StopCommand}"
-                            Icon="{ui:SymbolIcon Stop24}"
-                            ToolTip="Detener" />
+                            <ui:Button
+                                Width="44"
+                                Height="44"
+                                Margin="0,0,8,0"
+                                Background="{DynamicResource PlayButtonGradientBrush}"
+                                BorderThickness="0"
+                                Command="{Binding ViewModel.TogglePlayPauseCommand}"
+                                CornerRadius="22"
+                                Foreground="#06141B"
+                                ToolTip="{Binding ViewModel.PlayPauseText, Mode=OneWay}">
+                                <ui:SymbolIcon>
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="Play24" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ViewModel.IsPlaying}" Value="True">
+                                                    <Setter Property="Symbol" Value="Pause24" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                            </ui:Button>
+
+                            <ui:Button
+                                Width="40"
+                                Height="40"
+                                Margin="0,0,8,0"
+                                Padding="0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.NextTrackCommand}"
+                                Icon="{ui:SymbolIcon Next24}"
+                                ToolTip="Siguiente canción (Shift+N)" />
+
+                            <ui:Button
+                                Width="40"
+                                Height="40"
+                                Padding="0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.StopCommand}"
+                                Icon="{ui:SymbolIcon Stop24}"
+                                ToolTip="Detener" />
+                        </StackPanel>
 
                         <StackPanel
-                            Grid.Column="3"
+                            Grid.Column="2"
                             VerticalAlignment="Center"
                             Orientation="Horizontal">
                             <ui:SymbolIcon

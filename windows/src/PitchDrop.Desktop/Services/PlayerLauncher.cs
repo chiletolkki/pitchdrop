@@ -44,6 +44,48 @@ public sealed class PlayerLauncher(PlayerViewModel playerViewModel, INavigationS
     }
 
     /// <inheritdoc />
+    public void SeekToPercent(double ratio)
+    {
+        _playerViewModel.SeekToPercent(ratio);
+    }
+
+    /// <inheritdoc />
+    public void AdjustVolume(double deltaPercent)
+    {
+        _playerViewModel.AdjustVolume(deltaPercent);
+    }
+
+    /// <inheritdoc />
+    public void ToggleMute()
+    {
+        _playerViewModel.ToggleMute();
+    }
+
+    /// <inheritdoc />
+    public void AdjustTempo(double deltaPercent)
+    {
+        _playerViewModel.AdjustTempo(deltaPercent);
+    }
+
+    /// <inheritdoc />
+    public void NextTrack()
+    {
+        if (_playerViewModel.NextTrackCommand.CanExecute(null))
+        {
+            _playerViewModel.NextTrackCommand.Execute(null);
+        }
+    }
+
+    /// <inheritdoc />
+    public void PreviousTrack()
+    {
+        if (_playerViewModel.PreviousTrackCommand.CanExecute(null))
+        {
+            _playerViewModel.PreviousTrackCommand.Execute(null);
+        }
+    }
+
+    /// <inheritdoc />
     public void AdjustPitch(double deltaSemitones)
     {
         _playerViewModel.AdjustPitch(deltaSemitones);

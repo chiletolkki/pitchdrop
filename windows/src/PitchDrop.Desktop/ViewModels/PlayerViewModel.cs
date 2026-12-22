@@ -31,7 +31,14 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     private bool _isRestoringPreset;
     private bool _hasPendingPresetSave;
     private bool _isManualStop;
+    private double _volumeBeforeMute = 100.0;
     private bool _disposed;
+
+    [ObservableProperty]
+    private int? _currentTrackId;
+
+    [ObservableProperty]
+    private string? _currentFilePath;
 
     [ObservableProperty]
     private string _trackTitle = "Ninguna pista cargada";
@@ -365,6 +372,8 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
 
         _currentTrack = null;
         _currentPreset = null;
+        CurrentTrackId = null;
+        CurrentFilePath = null;
 
         HasTrack = false;
         IsPlaying = false;
@@ -430,6 +439,8 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             }
 
             _currentTrack = track;
+            CurrentTrackId = track.Id;
+            CurrentFilePath = track.FilePath;
             TrackPreset? preset = await _trackRepository.GetLatestPresetByTrackIdAsync(track.Id);
             _currentPreset = preset;
 
@@ -465,6 +476,8 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             _isManualStop = false;
             _currentTrack = null;
             _currentPreset = null;
+            CurrentTrackId = null;
+            CurrentFilePath = null;
             HasTrack = false;
             IsPlaying = false;
             TrackArtist = string.Empty;
@@ -835,6 +848,49 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         _audioEngine.Seek(target);
         PositionSeconds = targetSeconds;
         CurrentTimeText = FormatTime(target);
+    }
+
+    /// <summary>
+    /// Desplaza la reproducción actual al porcentaje indicado (0.0 a 1.0).
+    /// </summary>
+    /// <param name="ratio">Proporción de la duración total entre 0.0 y 1.0.</param>
+    public void SeekToPercent(double ratio)
+    {
+        if (!HasTrack || DurationSeconds <= 0)
+        {
+            return;
+        }
+
+        double clampedRatio = Math.Clamp(ratio, 0.0, 1.0);
+        double targetSeconds = Math.Clamp(DurationSeconds * clampedRatio, 0, DurationSeconds);
+        var target = TimeSpan.FromSeconds(targetSeconds);
+        _audioEngine.Seek(target);
+        PositionSeconds = targetSeconds;
+        CurrentTimeText = FormatTime(target);
+    }
+
+    /// <summary>
+    /// Ajusta el volumen actual de forma relativa en porcentaje.
+    /// </summary>
+    /// <param name="deltaPercent">Cambio porcentual de volumen.</param>
+    public void AdjustVolume(double deltaPercent)
+    {
+        VolumePercent = Math.Clamp(VolumePercent + deltaPercent, 0.0, 100.0);
+    }
+
+    /// <summary>
+    /// Alterna entre silenciar y restaurar el volumen previo.
+    /// </summary>
+    public void ToggleMute()
+    {
+        if (VolumePercent > 0)
+        {
+            _volumeBeforeMute = VolumePercent;
+            VolumePercent = 0;
+            return;
+        }
+
+        VolumePercent = _volumeBeforeMute > 0 ? _volumeBeforeMute : 100.0;
     }
 
     /// <summary>

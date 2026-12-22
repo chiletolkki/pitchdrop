@@ -16,6 +16,14 @@ public interface IMediaDownloader
     Task<MediaMetadata> GetMetadataAsync(string url, CancellationToken ct = default);
 
     /// <summary>
+    /// Obtiene el listado de pistas de una playlist sin descargar los archivos.
+    /// </summary>
+    /// <param name="url">URL de la playlist o video con parámetro de lista.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <returns>Metadatos de la playlist y sus entradas.</returns>
+    Task<MediaPlaylistMetadata> GetPlaylistEntriesAsync(string url, CancellationToken ct = default);
+
+    /// <summary>
     /// Descarga el audio de la URL especificada en el directorio indicado.
     /// </summary>
     /// <param name="url">URL del video o pista.</param>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -45,8 +46,16 @@ public partial class PlaylistListItem : ObservableObject
 /// <summary>
 /// Elemento observable que representa una pista dentro de una playlist.
 /// </summary>
-public sealed class PlaylistTrackListItem
+public sealed partial class PlaylistTrackListItem : ObservableObject
 {
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlaybackBadgeText))]
+    private bool _isCurrentTrack;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlaybackBadgeText))]
+    private bool _isPlaying;
+
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="PlaylistTrackListItem"/>.
     /// </summary>
@@ -55,6 +64,11 @@ public sealed class PlaylistTrackListItem
         Entry = entry ?? throw new ArgumentNullException(nameof(entry));
         Track = entry.Track ?? throw new ArgumentNullException(nameof(entry), "La pista asociada no puede ser nula.");
     }
+
+    /// <summary>
+    /// Texto de la insignia de estado de reproducción.
+    /// </summary>
+    public string PlaybackBadgeText => IsPlaying ? "Reproduciendo" : "En pausa";
 
     /// <summary>
     /// Relación de playlist subyacente.
@@ -115,6 +129,7 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
     private readonly ILibraryNotifier _libraryNotifier;
     private readonly IPlaylistNotifier _playlistNotifier;
     private readonly INotificationService _notificationService;
+    private readonly PlayerViewModel _playerViewModel;
     private bool _disposed;
 
     [ObservableProperty]
@@ -157,7 +172,8 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         IPlayerLauncher playerLauncher,
         ILibraryNotifier libraryNotifier,
         IPlaylistNotifier playlistNotifier,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        PlayerViewModel playerViewModel)
     {
         _playlistRepository = playlistRepository ?? throw new ArgumentNullException(nameof(playlistRepository));
         _trackRepository = trackRepository ?? throw new ArgumentNullException(nameof(trackRepository));
@@ -166,9 +182,11 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         _libraryNotifier = libraryNotifier ?? throw new ArgumentNullException(nameof(libraryNotifier));
         _playlistNotifier = playlistNotifier ?? throw new ArgumentNullException(nameof(playlistNotifier));
         _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+        _playerViewModel = playerViewModel ?? throw new ArgumentNullException(nameof(playerViewModel));
 
         _libraryNotifier.LibraryChanged += OnExternalDataChanged;
         _playlistNotifier.PlaylistsChanged += OnExternalDataChanged;
+        _playerViewModel.PropertyChanged += OnPlayerPropertyChanged;
 
         _ = LoadPlaylistsAsync();
     }
@@ -344,6 +362,12 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (item.IsCurrentTrack)
+        {
+            _playerLauncher.TogglePlayPause();
+            return;
+        }
+
         int index = SelectedTracks.IndexOf(item);
         if (index >= 0)
         {
@@ -481,6 +505,42 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Mueve una pista de la playlist seleccionada a la posición indicada y persiste el nuevo orden.
+    /// </summary>
+    public async Task MoveTrackToIndexAsync(PlaylistTrackListItem? item, int targetIndex)
+    {
+        if (SelectedPlaylist is null || item is null)
+        {
+            return;
+        }
+
+        int oldIndex = SelectedTracks.IndexOf(item);
+        if (oldIndex < 0)
+        {
+            return;
+        }
+
+        int clampedTarget = Math.Clamp(targetIndex, 0, SelectedTracks.Count - 1);
+        if (oldIndex == clampedTarget)
+        {
+            return;
+        }
+
+        SelectedTracks.Move(oldIndex, clampedTarget);
+        List<int> orderedIds = SelectedTracks.Select(t => t.Track.Id).ToList();
+
+        try
+        {
+            await _playlistRepository.ReorderTracksAsync(SelectedPlaylist.Model.Id, orderedIds);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Error al reordenar la playlist: {ex.Message}";
+            await LoadSelectedPlaylistTracksAsync(SelectedPlaylist.Model.Id);
+        }
+    }
+
     private async Task MoveTrackAsync(PlaylistTrackListItem? item, int delta)
     {
         if (SelectedPlaylist is null || item is null)
@@ -495,18 +555,7 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        SelectedTracks.Move(oldIndex, newIndex);
-        List<int> orderedIds = SelectedTracks.Select(t => t.Track.Id).ToList();
-
-        try
-        {
-            await _playlistRepository.ReorderTracksAsync(SelectedPlaylist.Model.Id, orderedIds);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Error al reordenar la playlist: {ex.Message}";
-            await LoadSelectedPlaylistTracksAsync(SelectedPlaylist.Model.Id);
-        }
+        await MoveTrackToIndexAsync(item, newIndex);
     }
 
     private void PlayFromIndex(int index)
@@ -597,6 +646,7 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
                 }
             }
 
+            RefreshPlayingState();
             OnPropertyChanged(nameof(IsSelectedPlaylistEmpty));
             OnPropertyChanged(nameof(SelectedPlaylistSummary));
             PlayPlaylistCommand.NotifyCanExecuteChanged();
@@ -604,6 +654,41 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             StatusMessage = $"Error al cargar las pistas de la playlist: {ex.Message}";
+        }
+    }
+
+    private void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(PlayerViewModel.CurrentTrackId)
+            or nameof(PlayerViewModel.CurrentFilePath)
+            or nameof(PlayerViewModel.IsPlaying)))
+        {
+            return;
+        }
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            RefreshPlayingState();
+            return;
+        }
+
+        _ = dispatcher.BeginInvoke(RefreshPlayingState);
+    }
+
+    private void RefreshPlayingState()
+    {
+        int? currentId = _playerViewModel.CurrentTrackId;
+        string? currentPath = _playerViewModel.CurrentFilePath;
+        bool isPlaying = _playerViewModel.IsPlaying;
+
+        foreach (PlaylistTrackListItem item in SelectedTracks)
+        {
+            bool isCurrent = (currentId.HasValue && item.Track.Id == currentId.Value)
+                || (!string.IsNullOrWhiteSpace(currentPath)
+                    && string.Equals(item.Track.FilePath, currentPath, StringComparison.OrdinalIgnoreCase));
+            item.IsCurrentTrack = isCurrent;
+            item.IsPlaying = isCurrent && isPlaying;
         }
     }
 
@@ -630,5 +715,6 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         _disposed = true;
         _libraryNotifier.LibraryChanged -= OnExternalDataChanged;
         _playlistNotifier.PlaylistsChanged -= OnExternalDataChanged;
+        _playerViewModel.PropertyChanged -= OnPlayerPropertyChanged;
     }
 }

@@ -19,7 +19,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\pitchdrop.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\pitchdrop.ico" />
+    <Resource Include="Assets\pitchdrop.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="..\..\tools\*.exe" Condition="Exists('..\..\tools')" Link="tools\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -149,12 +149,47 @@
                     <ui:TextBlock
                         Appearance="Secondary"
                         FontTypography="Caption"
-                        Text="Space: Reproducir / Pausar" />
+                        Text="Space / K: Reproducir / Pausar" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="0 – 9: Saltar al 0% – 90% de la canción" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Inicio / Fin: Ir al inicio o final de la canción" />
                     <ui:TextBlock
                         Margin="0,4,0,0"
                         Appearance="Secondary"
                         FontTypography="Caption"
                         Text="Flecha Izquierda / Derecha: Retroceder o avanzar 5 segundos" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="J / L: Retroceder o avanzar 10 segundos" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Flecha Arriba / Abajo: Subir o bajar volumen 5%" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="M: Silenciar / Restaurar volumen" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Shift + . / ,: Subir o bajar velocidad (tempo) 5%" />
+                    <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Shift + N / P: Siguiente o anterior canción" />
                     <ui:TextBlock
                         Margin="0,4,0,0"
                         Appearance="Secondary"

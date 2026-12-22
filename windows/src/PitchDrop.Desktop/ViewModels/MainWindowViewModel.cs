@@ -128,6 +128,36 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private void SeekForward() => _playerLauncher.SeekRelative(TimeSpan.FromSeconds(5));
 
     [RelayCommand]
+    private void SeekBackwardLong() => _playerLauncher.SeekRelative(TimeSpan.FromSeconds(-10));
+
+    [RelayCommand]
+    private void SeekForwardLong() => _playerLauncher.SeekRelative(TimeSpan.FromSeconds(10));
+
+    [RelayCommand]
+    private void SeekToPercent(double ratio) => _playerLauncher.SeekToPercent(ratio);
+
+    [RelayCommand]
+    private void IncreaseVolume() => _playerLauncher.AdjustVolume(5.0);
+
+    [RelayCommand]
+    private void DecreaseVolume() => _playerLauncher.AdjustVolume(-5.0);
+
+    [RelayCommand]
+    private void ToggleMute() => _playerLauncher.ToggleMute();
+
+    [RelayCommand]
+    private void IncreaseTempo() => _playerLauncher.AdjustTempo(5.0);
+
+    [RelayCommand]
+    private void DecreaseTempo() => _playerLauncher.AdjustTempo(-5.0);
+
+    [RelayCommand]
+    private void NextTrack() => _playerLauncher.NextTrack();
+
+    [RelayCommand]
+    private void PreviousTrack() => _playerLauncher.PreviousTrack();
+
+    [RelayCommand]
     private void IncreasePitch() => _playerLauncher.AdjustPitch(1.0);
 
     [RelayCommand]

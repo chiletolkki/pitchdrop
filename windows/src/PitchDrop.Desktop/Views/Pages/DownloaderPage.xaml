@@ -59,13 +59,24 @@
                     <ui:TextBlock
                         Margin="0,0,0,8"
                         FontTypography="BodyStrong"
-                        Text="URL del video o pista" />
+                        Text="URL del video, playlist o lote (una por línea)" />
 
                     <ui:TextBox
-                        Margin="0,0,0,12"
+                        Margin="0,0,0,10"
+                        MinHeight="38"
+                        MaxHeight="110"
+                        AcceptsReturn="True"
                         IsEnabled="{Binding ViewModel.IsNotBusy, Mode=OneWay}"
-                        PlaceholderText="https://www.youtube.com/watch?v=..."
-                        Text="{Binding ViewModel.Url, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        PlaceholderText="https://www.youtube.com/watch?v=... (o pega varias URLs, una por línea)"
+                        Text="{Binding ViewModel.Url, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap"
+                        VerticalScrollBarVisibility="Auto" />
+
+                    <CheckBox
+                        Margin="0,0,0,12"
+                        Content="Descargar playlist completa si el enlace incluye una lista"
+                        IsChecked="{Binding ViewModel.DownloadFullPlaylist, Mode=TwoWay}"
+                        IsEnabled="{Binding ViewModel.IsNotBusy, Mode=OneWay}" />
 
                     <WrapPanel Margin="0,0,0,16" Orientation="Horizontal">
                         <ui:Button

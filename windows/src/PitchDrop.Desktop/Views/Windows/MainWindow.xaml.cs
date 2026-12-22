@@ -75,9 +75,24 @@ public partial class MainWindow : FluentWindow
 
         if (modifiers == ModifierKeys.None)
         {
+            if (e.Key >= Key.D0 && e.Key <= Key.D9)
+            {
+                ViewModel.SeekToPercentCommand.Execute((e.Key - Key.D0) * 0.1);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key >= Key.NumPad0 && e.Key <= Key.NumPad9)
+            {
+                ViewModel.SeekToPercentCommand.Execute((e.Key - Key.NumPad0) * 0.1);
+                e.Handled = true;
+                return;
+            }
+
             switch (e.Key)
             {
                 case Key.Space:
+                case Key.K:
                     ViewModel.TogglePlayPauseCommand.Execute(null);
                     e.Handled = true;
                     break;
@@ -89,12 +104,68 @@ public partial class MainWindow : FluentWindow
                     ViewModel.SeekForwardCommand.Execute(null);
                     e.Handled = true;
                     break;
+                case Key.J:
+                    ViewModel.SeekBackwardLongCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.L:
+                    ViewModel.SeekForwardLongCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.Home:
+                    ViewModel.SeekToPercentCommand.Execute(0.0);
+                    e.Handled = true;
+                    break;
+                case Key.End:
+                    ViewModel.SeekToPercentCommand.Execute(1.0);
+                    e.Handled = true;
+                    break;
+                case Key.M:
+                    ViewModel.ToggleMuteCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.Up:
+                    if (!IsInsideSelector(e.OriginalSource) && !IsInsideSelector(Keyboard.FocusedElement))
+                    {
+                        ViewModel.IncreaseVolumeCommand.Execute(null);
+                        e.Handled = true;
+                    }
+                    break;
+                case Key.Down:
+                    if (!IsInsideSelector(e.OriginalSource) && !IsInsideSelector(Keyboard.FocusedElement))
+                    {
+                        ViewModel.DecreaseVolumeCommand.Execute(null);
+                        e.Handled = true;
+                    }
+                    break;
                 case Key.A:
                     ViewModel.SetLoopACommand.Execute(null);
                     e.Handled = true;
                     break;
                 case Key.B:
                     ViewModel.SetLoopBCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+            }
+        }
+        else if (modifiers == ModifierKeys.Shift)
+        {
+            switch (e.Key)
+            {
+                case Key.N:
+                    ViewModel.NextTrackCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.P:
+                    ViewModel.PreviousTrackCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.OemPeriod:
+                    ViewModel.IncreaseTempoCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.OemComma:
+                    ViewModel.DecreaseTempoCommand.Execute(null);
                     e.Handled = true;
                     break;
             }
@@ -202,6 +273,22 @@ public partial class MainWindow : FluentWindow
         {
             url = uri.ToString();
             return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsInsideSelector(object? element)
+    {
+        DependencyObject? current = element as DependencyObject;
+        while (current is not null)
+        {
+            if (current is Selector)
+            {
+                return true;
+            }
+
+            current = VisualTreeHelper.GetParent(current);
         }
 
         return false;

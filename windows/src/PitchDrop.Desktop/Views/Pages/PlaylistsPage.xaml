@@ -153,6 +153,7 @@
                         BorderThickness="0"
                         ItemContainerStyle="{StaticResource FluentPlaylistItemStyle}"
                         ItemsSource="{Binding ViewModel.Playlists, Mode=OneWay}"
+                        PreviewMouseWheel="PlaylistsListBox_PreviewMouseWheel"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         SelectedItem="{Binding ViewModel.SelectedPlaylist, Mode=TwoWay}"
                         Visibility="{Binding ViewModel.HasPlaylists, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
@@ -357,98 +358,231 @@
                     </ui:TextBlock>
 
                     <!--  Lista de pistas  -->
-                    <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer
+                        x:Name="TracksScrollViewer"
+                        Grid.Row="4"
+                        PreviewMouseWheel="TracksScrollViewer_PreviewMouseWheel"
+                        VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding ViewModel.SelectedTracks, Mode=OneWay}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border
-                                        Margin="0,0,0,8"
-                                        Padding="12"
-                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
+                                    <Grid
+                                        AllowDrop="True"
+                                        Background="Transparent"
+                                        DragLeave="TrackItem_DragLeave"
+                                        DragOver="TrackItem_DragOver"
+                                        Drop="TrackItem_Drop"
+                                        PreviewMouseLeftButtonDown="TrackItem_PreviewMouseLeftButtonDown"
+                                        PreviewMouseMove="TrackItem_PreviewMouseMove">
+                                        <Border
+                                            x:Name="TopDropIndicator"
+                                            Height="2"
+                                            VerticalAlignment="Top"
+                                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                            CornerRadius="1"
+                                            IsHitTestVisible="False"
+                                            Visibility="Collapsed" />
 
-                                            <ui:Button
-                                                Grid.Column="0"
-                                                Width="36"
-                                                Height="36"
-                                                Margin="0,0,12,0"
-                                                Padding="0"
-                                                Background="{DynamicResource PlayButtonGradientBrush}"
-                                                BorderThickness="0"
-                                                Command="{Binding DataContext.ViewModel.PlayFromTrackCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                CornerRadius="18"
-                                                Foreground="#06141B"
-                                                Icon="{ui:SymbolIcon Play20}"
-                                                ToolTip="Reproducir desde aquí" />
+                                        <Border
+                                            Margin="0,4,0,4"
+                                            Padding="12"
+                                            BorderThickness="1"
+                                            CornerRadius="6">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCurrentTrack}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource AccentCyanSoftBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
 
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <UniformGrid
+                                                    Grid.Column="0"
+                                                    Margin="0,0,10,0"
+                                                    VerticalAlignment="Center"
+                                                    Columns="2"
+                                                    Cursor="SizeAll"
+                                                    ToolTip="Arrastra para reordenar">
+                                                    <Ellipse
+                                                        Width="3"
+                                                        Height="3"
+                                                        Margin="1.5"
+                                                        Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.65" />
+                                                    <Ellipse
+                                                        Width="3"
+                                                        Height="3"
+                                                        Margin="1.5"
+                                                        Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.65" />
+                                                    <Ellipse
+                                                        Width="3"
+                                                        Height="3"
+                                                        Margin="1.5"
+                                                        Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.65" />
+                                                    <Ellipse
+                                                        Width="3"
+                                                        Height="3"
+                                                        Margin="1.5"
+                                                        Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.65" />
+                                                    <Ellipse
+                                                        Width="3"
+                                                        Height="3"
+                                                        Margin="1.5"
+                                                        Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.65" />
+                                                    <Ellipse
+                                                        Width="3"
+                                                        Height="3"
+                                                        Margin="1.5"
+                                                        Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.65" />
+                                                </UniformGrid>
+
+                                                <ui:Button
+                                                    Grid.Column="1"
+                                                    Width="36"
+                                                    Height="36"
+                                                    Margin="0,0,12,0"
+                                                    Padding="0"
+                                                    Background="{DynamicResource PlayButtonGradientBrush}"
+                                                    BorderThickness="0"
+                                                    Command="{Binding DataContext.ViewModel.PlayFromTrackCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    CornerRadius="18"
+                                                    Foreground="#06141B"
+                                                    ToolTip="Reproducir desde aquí">
+                                                    <ui:SymbolIcon>
+                                                        <ui:SymbolIcon.Style>
+                                                            <Style TargetType="ui:SymbolIcon">
+                                                                <Setter Property="Symbol" Value="Play20" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                        <Setter Property="Symbol" Value="Pause20" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ui:SymbolIcon.Style>
+                                                    </ui:SymbolIcon>
+                                                </ui:Button>
+
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:TextBlock
+                                                            FontTypography="BodyStrong"
+                                                            Text="{Binding Title, Mode=OneWay}"
+                                                            TextTrimming="CharacterEllipsis">
+                                                            <ui:TextBlock.Style>
+                                                                <Style TargetType="ui:TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCurrentTrack}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ui:TextBlock.Style>
+                                                        </ui:TextBlock>
+
+                                                        <Border
+                                                            Margin="8,0,0,0"
+                                                            Padding="8,2"
+                                                            VerticalAlignment="Center"
+                                                            Background="{DynamicResource DiscordGreenSoftBrush}"
+                                                            CornerRadius="4"
+                                                            Visibility="{Binding IsCurrentTrack, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <ui:SymbolIcon
+                                                                    Margin="0,0,4,0"
+                                                                    VerticalAlignment="Center"
+                                                                    FontSize="12"
+                                                                    Foreground="{DynamicResource DiscordGreenTextBrush}"
+                                                                    Symbol="Speaker216" />
+                                                                <ui:TextBlock
+                                                                    VerticalAlignment="Center"
+                                                                    FontTypography="Caption"
+                                                                    Foreground="{DynamicResource DiscordGreenTextBrush}"
+                                                                    Text="{Binding PlaybackBadgeText, Mode=OneWay}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <ui:TextBlock
+                                                        Appearance="Secondary"
+                                                        FontTypography="Caption"
+                                                        Text="{Binding ArtistDisplay, Mode=OneWay}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+
                                                 <ui:TextBlock
-                                                    FontTypography="BodyStrong"
-                                                    Text="{Binding Title, Mode=OneWay}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <ui:TextBlock
+                                                    Grid.Column="3"
+                                                    Margin="12,0"
+                                                    VerticalAlignment="Center"
                                                     Appearance="Secondary"
                                                     FontTypography="Caption"
-                                                    Text="{Binding ArtistDisplay, Mode=OneWay}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
+                                                    Text="{Binding DurationText, Mode=OneWay}" />
 
-                                            <ui:TextBlock
-                                                Grid.Column="2"
-                                                Margin="12,0"
-                                                VerticalAlignment="Center"
-                                                Appearance="Secondary"
-                                                FontTypography="Caption"
-                                                Text="{Binding DurationText, Mode=OneWay}" />
+                                                <ui:Button
+                                                    Grid.Column="4"
+                                                    Width="32"
+                                                    Height="32"
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    Appearance="Secondary"
+                                                    Command="{Binding DataContext.ViewModel.MoveTrackUpCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Icon="{ui:SymbolIcon ArrowUp20}"
+                                                    ToolTip="Subir" />
 
-                                            <ui:Button
-                                                Grid.Column="3"
-                                                Width="32"
-                                                Height="32"
-                                                Margin="0,0,4,0"
-                                                Padding="0"
-                                                Appearance="Secondary"
-                                                Command="{Binding DataContext.ViewModel.MoveTrackUpCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Icon="{ui:SymbolIcon ArrowUp20}"
-                                                ToolTip="Subir" />
+                                                <ui:Button
+                                                    Grid.Column="5"
+                                                    Width="32"
+                                                    Height="32"
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    Appearance="Secondary"
+                                                    Command="{Binding DataContext.ViewModel.MoveTrackDownCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Icon="{ui:SymbolIcon ArrowDown20}"
+                                                    ToolTip="Bajar" />
 
-                                            <ui:Button
-                                                Grid.Column="4"
-                                                Width="32"
-                                                Height="32"
-                                                Margin="0,0,4,0"
-                                                Padding="0"
-                                                Appearance="Secondary"
-                                                Command="{Binding DataContext.ViewModel.MoveTrackDownCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Icon="{ui:SymbolIcon ArrowDown20}"
-                                                ToolTip="Bajar" />
+                                                <ui:Button
+                                                    Grid.Column="6"
+                                                    Width="32"
+                                                    Height="32"
+                                                    Padding="0"
+                                                    Appearance="Secondary"
+                                                    Command="{Binding DataContext.ViewModel.RemoveTrackFromPlaylistCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Icon="{ui:SymbolIcon Dismiss20}"
+                                                    ToolTip="Quitar de la playlist" />
+                                            </Grid>
+                                        </Border>
 
-                                            <ui:Button
-                                                Grid.Column="5"
-                                                Width="32"
-                                                Height="32"
-                                                Padding="0"
-                                                Appearance="Secondary"
-                                                Command="{Binding DataContext.ViewModel.RemoveTrackFromPlaylistCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Icon="{ui:SymbolIcon Dismiss20}"
-                                                ToolTip="Quitar de la playlist" />
-                                        </Grid>
-                                    </Border>
+                                        <Border
+                                            x:Name="BottomDropIndicator"
+                                            Height="2"
+                                            VerticalAlignment="Bottom"
+                                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                            CornerRadius="1"
+                                            IsHitTestVisible="False"
+                                            Visibility="Collapsed" />
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
