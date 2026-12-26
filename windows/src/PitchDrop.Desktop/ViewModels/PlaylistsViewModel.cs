@@ -130,6 +130,7 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
     private readonly IPlaylistNotifier _playlistNotifier;
     private readonly INotificationService _notificationService;
     private readonly PlayerViewModel _playerViewModel;
+    private readonly IAppSettingsService _appSettings;
     private bool _disposed;
 
     [ObservableProperty]
@@ -173,7 +174,8 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         ILibraryNotifier libraryNotifier,
         IPlaylistNotifier playlistNotifier,
         INotificationService notificationService,
-        PlayerViewModel playerViewModel)
+        PlayerViewModel playerViewModel,
+        IAppSettingsService appSettings)
     {
         _playlistRepository = playlistRepository ?? throw new ArgumentNullException(nameof(playlistRepository));
         _trackRepository = trackRepository ?? throw new ArgumentNullException(nameof(trackRepository));
@@ -183,6 +185,7 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         _playlistNotifier = playlistNotifier ?? throw new ArgumentNullException(nameof(playlistNotifier));
         _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
         _playerViewModel = playerViewModel ?? throw new ArgumentNullException(nameof(playerViewModel));
+        _appSettings = appSettings ?? throw new ArgumentNullException(nameof(appSettings));
 
         _libraryNotifier.LibraryChanged += OnExternalDataChanged;
         _playlistNotifier.PlaylistsChanged += OnExternalDataChanged;
@@ -253,6 +256,12 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
     partial void OnSelectedPlaylistChanged(PlaylistListItem? value)
     {
         IsRenaming = false;
+        if (value is not null && _appSettings.LastPlaylistId != value.Model.Id)
+        {
+            _appSettings.LastPlaylistId = value.Model.Id;
+            _appSettings.Save();
+        }
+
         _ = LoadSelectedPlaylistTracksAsync(value?.Model.Id);
     }
 
@@ -335,6 +344,12 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
         try
         {
             await _playlistRepository.DeleteAsync(id);
+            if (_appSettings.LastPlaylistId == id)
+            {
+                _appSettings.LastPlaylistId = null;
+                _appSettings.Save();
+            }
+
             _playlistNotifier.NotifyChanged();
             await LoadPlaylistsAsync();
             StatusMessage = string.Empty;
@@ -584,7 +599,7 @@ public partial class PlaylistsViewModel : ObservableObject, IDisposable
 
     private async Task LoadPlaylistsAsync(int? selectId = null)
     {
-        int? preferredId = selectId ?? SelectedPlaylist?.Model.Id;
+        int? preferredId = selectId ?? SelectedPlaylist?.Model.Id ?? _appSettings.LastPlaylistId;
 
         try
         {

@@ -27,6 +27,11 @@ public interface IPlayerLauncher
     void TogglePlayPause();
 
     /// <summary>
+    /// Detiene la reproducción actual.
+    /// </summary>
+    void Stop();
+
+    /// <summary>
     /// Desplaza la reproducción de forma relativa al tiempo actual.
     /// </summary>
     /// <param name="delta">Desplazamiento positivo o negativo.</param>

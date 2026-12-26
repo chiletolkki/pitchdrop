@@ -2,6 +2,7 @@
     x:Class="PitchDrop.Desktop.Views.Pages.PlayerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:PitchDrop.Desktop.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:PitchDrop.Desktop.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,16 +16,28 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel
-            MaxWidth="880"
-            Margin="0,0,0,24"
-            HorizontalAlignment="Stretch">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer
+            x:Name="PlayerScrollViewer"
+            Grid.Column="0"
+            PreviewMouseWheel="PlayerScrollViewer_PreviewMouseWheel"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel
+                MaxWidth="880"
+                Margin="0,0,0,24"
+                HorizontalAlignment="Stretch">
 
             <!--  Encabezado  -->
             <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -35,8 +48,23 @@
                     FontTypography="Title"
                     Text="Reproductor" />
 
-                <ui:Button
+                <ui:ToggleSwitch
                     Grid.Column="1"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Content="Avanzado"
+                    IsChecked="{Binding ViewModel.IsAdvancedMode, Mode=TwoWay}" />
+
+                <ui:Button
+                    Grid.Column="2"
+                    Margin="0,0,8,0"
+                    Appearance="Secondary"
+                    Command="{Binding ViewModel.TogglePlaylistPanelCommand}"
+                    Icon="{ui:SymbolIcon AppsList24}"
+                    ToolTip="Mostrar u ocultar panel de playlist" />
+
+                <ui:Button
+                    Grid.Column="3"
                     Margin="0,0,8,0"
                     Appearance="Secondary"
                     Command="{Binding ViewModel.ExportAudioCommand}"
@@ -44,7 +72,7 @@
                     Icon="{ui:SymbolIcon ArrowExportUp24}" />
 
                 <ui:Button
-                    Grid.Column="2"
+                    Grid.Column="4"
                     Appearance="Primary"
                     Command="{Binding ViewModel.OpenFileCommand}"
                     Content="Abrir archivo"
@@ -204,13 +232,20 @@
                             Visibility="{Binding ViewModel.HasTrack, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
                     </Grid>
 
-                    <Slider
-                        x:Name="SeekSlider"
+                    <controls:WaveformSeekBar
+                        x:Name="WaveformBar"
+                        Height="64"
+                        Margin="0,0,0,4"
+                        Duration="{Binding ViewModel.DurationSeconds, Mode=OneWay}"
                         IsEnabled="{Binding ViewModel.HasTrack, Mode=OneWay}"
-                        IsMoveToPointEnabled="True"
-                        Maximum="{Binding ViewModel.DurationSeconds, Mode=OneWay}"
-                        Minimum="0"
-                        Value="{Binding ViewModel.PositionSeconds, Mode=TwoWay}" />
+                        IsLoopEnabled="{Binding ViewModel.IsLoopEnabled, Mode=OneWay}"
+                        LoopEndSeconds="{Binding ViewModel.LoopEndSeconds, Mode=OneWay}"
+                        LoopStartSeconds="{Binding ViewModel.LoopStartSeconds, Mode=OneWay}"
+                        Peaks="{Binding ViewModel.WaveformPeaks, Mode=OneWay}"
+                        PlayedBrush="{DynamicResource AccentCyanBrush}"
+                        Position="{Binding ViewModel.PositionSeconds, Mode=TwoWay}"
+                        SeekCompleted="WaveformBar_SeekCompleted"
+                        SeekStarted="WaveformBar_SeekStarted" />
 
                     <Grid Margin="0,4,0,16">
                         <Grid.ColumnDefinitions>
@@ -292,6 +327,21 @@
                                 Command="{Binding ViewModel.StopCommand}"
                                 Icon="{ui:SymbolIcon Stop24}"
                                 ToolTip="Detener" />
+
+                            <Border
+                                Margin="12,0,0,0"
+                                Padding="12,6"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource AccentVioletSoftBrush}"
+                                BorderBrush="{DynamicResource AccentVioletBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Visibility="{Binding ViewModel.IsCountingIn, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                <ui:TextBlock
+                                    FontTypography="BodyStrong"
+                                    Foreground="{DynamicResource AccentVioletBrush}"
+                                    Text="{Binding ViewModel.CountInOverlayText, Mode=OneWay}" />
+                            </Border>
                         </StackPanel>
 
                         <StackPanel
@@ -543,62 +593,934 @@
                 </StackPanel>
             </ui:Card>
 
-            <!--  Tarjeta de Loop A-B  -->
-            <ui:Card Padding="20">
-                <StackPanel>
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+            <!--  Tarjetas de práctica reordenables  -->
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!--  Tarjeta de Loop A-B  -->
+                <ui:Card
+                    Grid.Row="{Binding ViewModel.LoopCardRow, Mode=OneWay}"
+                    Margin="0,0,0,16"
+                    Padding="20">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <ui:TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource DiscordYellowBrush}"
+                                Text="Loop A-B" />
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Margin="0,0,12,0"
+                                Orientation="Horizontal"
+                                Visibility="{Binding ViewModel.IsAdvancedMode, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Margin="0,0,4,0"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardUpCommand}"
+                                    CommandParameter="Loop"
+                                    Icon="{ui:SymbolIcon ArrowUp20}"
+                                    ToolTip="Subir tarjeta" />
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardDownCommand}"
+                                    CommandParameter="Loop"
+                                    Icon="{ui:SymbolIcon ArrowDown20}"
+                                    ToolTip="Bajar tarjeta" />
+                            </StackPanel>
+
+                            <ui:ToggleSwitch
+                                Grid.Column="2"
+                                Content="Activo"
+                                IsChecked="{Binding ViewModel.IsLoopEnabled, Mode=TwoWay}"
+                                IsEnabled="{Binding ViewModel.CanToggleLoop, Mode=OneWay}" />
+                        </Grid>
+
+                        <WrapPanel Orientation="Horizontal">
+                            <ui:Button
+                                Margin="0,0,8,0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.SetLoopACommand}"
+                                Content="Marcar A" />
+                            <ui:TextBlock
+                                Margin="0,0,20,0"
+                                VerticalAlignment="Center"
+                                Appearance="Secondary"
+                                FontTypography="Body"
+                                Text="{Binding ViewModel.LoopStartText, Mode=OneWay}" />
+
+                            <ui:Button
+                                Margin="0,0,8,0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.SetLoopBCommand}"
+                                Content="Marcar B" />
+                            <ui:TextBlock
+                                Margin="0,0,20,0"
+                                VerticalAlignment="Center"
+                                Appearance="Secondary"
+                                FontTypography="Body"
+                                Text="{Binding ViewModel.LoopEndText, Mode=OneWay}" />
+
+                            <ui:Button
+                                Margin="0,0,8,0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.RestartLoopCommand}"
+                                Content="Reiniciar"
+                                Icon="{ui:SymbolIcon ArrowReset24}"
+                                ToolTip="Volver al punto A y reiniciar la velocidad inicial" />
+
+                            <ui:Button
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ClearLoopCommand}"
+                                Content="Limpiar"
+                                Icon="{ui:SymbolIcon Dismiss24}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ui:Card>
+
+                <!--  Tarjeta Avanzada: Entrenamiento de velocidad (Speed Trainer)  -->
+                <ui:Card
+                    Grid.Row="{Binding ViewModel.SpeedTrainerCardRow, Mode=OneWay}"
+                    Margin="0,0,0,16"
+                    Padding="20"
+                    Visibility="{Binding ViewModel.IsAdvancedMode, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <ui:TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource AccentCyanBrush}"
+                                Text="Entrenamiento de velocidad (Speed Trainer)" />
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Margin="0,0,10,0"
+                                Orientation="Horizontal">
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Margin="0,0,4,0"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardUpCommand}"
+                                    CommandParameter="SpeedTrainer"
+                                    Icon="{ui:SymbolIcon ArrowUp20}"
+                                    ToolTip="Subir tarjeta" />
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardDownCommand}"
+                                    CommandParameter="SpeedTrainer"
+                                    Icon="{ui:SymbolIcon ArrowDown20}"
+                                    ToolTip="Bajar tarjeta" />
+                            </StackPanel>
+
+                            <ui:Button
+                                Grid.Column="2"
+                                Margin="0,0,12,0"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ResetSpeedTrainerCommand}"
+                                Icon="{ui:SymbolIcon ArrowReset24}"
+                                ToolTip="Reiniciar al tempo inicial" />
+
+                            <ui:ToggleSwitch
+                                Grid.Column="3"
+                                Content="Activo"
+                                IsChecked="{Binding ViewModel.IsSpeedTrainerEnabled, Mode=TwoWay}" />
+                        </Grid>
+
+                        <UniformGrid Columns="4" Margin="0,0,0,12">
+                            <!--  Inicio %  -->
+                            <StackPanel Margin="0,0,10,0">
+                                <ui:TextBlock
+                                    Margin="0,0,0,6"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="Inicio" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.DecrementSpeedTrainerStartCommand}"
+                                        Icon="{ui:SymbolIcon Subtract20}" />
+                                    <ui:TextBlock
+                                        Width="48"
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.SpeedTrainerStartDisplay, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.IncrementSpeedTrainerStartCommand}"
+                                        Icon="{ui:SymbolIcon Add20}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!--  Meta %  -->
+                            <StackPanel Margin="0,0,10,0">
+                                <ui:TextBlock
+                                    Margin="0,0,0,6"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="Meta" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.DecrementSpeedTrainerTargetCommand}"
+                                        Icon="{ui:SymbolIcon Subtract20}" />
+                                    <ui:TextBlock
+                                        Width="48"
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.SpeedTrainerTargetDisplay, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.IncrementSpeedTrainerTargetCommand}"
+                                        Icon="{ui:SymbolIcon Add20}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!--  Incremento %  -->
+                            <StackPanel Margin="0,0,10,0">
+                                <ui:TextBlock
+                                    Margin="0,0,0,6"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="Incremento" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.DecrementSpeedTrainerStepCommand}"
+                                        Icon="{ui:SymbolIcon Subtract20}" />
+                                    <ui:TextBlock
+                                        Width="48"
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.SpeedTrainerStepDisplay, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.IncrementSpeedTrainerStepCommand}"
+                                        Icon="{ui:SymbolIcon Add20}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!--  Vueltas por paso  -->
+                            <StackPanel>
+                                <ui:TextBlock
+                                    Margin="0,0,0,6"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="Cada" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.DecrementSpeedTrainerLoopsCommand}"
+                                        Icon="{ui:SymbolIcon Subtract20}" />
+                                    <ui:TextBlock
+                                        Width="68"
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.SpeedTrainerLoopsDisplay, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.IncrementSpeedTrainerLoopsCommand}"
+                                        Icon="{ui:SymbolIcon Add20}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </UniformGrid>
 
                         <ui:TextBlock
-                            Grid.Column="0"
-                            VerticalAlignment="Center"
-                            FontTypography="BodyStrong"
-                            Foreground="{DynamicResource DiscordYellowBrush}"
-                            Text="Loop A-B" />
+                            Appearance="Secondary"
+                            FontTypography="Caption"
+                            Text="{Binding ViewModel.SpeedTrainerStatusText, Mode=OneWay}" />
+                    </StackPanel>
+                </ui:Card>
+
+                <!--  Tarjeta Avanzada: Cuenta regresiva (Count-in)  -->
+                <ui:Card
+                    Grid.Row="{Binding ViewModel.CountInCardRow, Mode=OneWay}"
+                    Margin="0,0,0,16"
+                    Padding="20"
+                    Visibility="{Binding ViewModel.IsAdvancedMode, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <ui:TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource AccentVioletBrush}"
+                                Text="Cuenta regresiva (Count-in)" />
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Margin="0,0,12,0"
+                                Orientation="Horizontal">
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Margin="0,0,4,0"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardUpCommand}"
+                                    CommandParameter="CountIn"
+                                    Icon="{ui:SymbolIcon ArrowUp20}"
+                                    ToolTip="Subir tarjeta" />
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardDownCommand}"
+                                    CommandParameter="CountIn"
+                                    Icon="{ui:SymbolIcon ArrowDown20}"
+                                    ToolTip="Bajar tarjeta" />
+                            </StackPanel>
+
+                            <ui:ToggleSwitch
+                                Grid.Column="2"
+                                Content="Activo"
+                                IsChecked="{Binding ViewModel.IsCountInEnabled, Mode=TwoWay}" />
+                        </Grid>
+
+                        <WrapPanel Margin="0,0,0,10" Orientation="Horizontal">
+                            <!--  Pulsos  -->
+                            <StackPanel Margin="0,0,28,8">
+                                <ui:TextBlock
+                                    Margin="0,0,0,6"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="Pulsos" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.DecrementCountInBeatsCommand}"
+                                        Icon="{ui:SymbolIcon Subtract20}" />
+                                    <ui:TextBlock
+                                        Width="72"
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.CountInBeatsDisplay, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.IncrementCountInBeatsCommand}"
+                                        Icon="{ui:SymbolIcon Add20}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!--  BPM  -->
+                            <StackPanel Margin="0,0,28,8">
+                                <ui:TextBlock
+                                    Margin="0,0,0,6"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="Tempo del clic" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.DecrementCountInBpmCommand}"
+                                        Icon="{ui:SymbolIcon Subtract20}" />
+                                    <ui:TextBlock
+                                        Width="78"
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.CountInBpmDisplay, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Secondary"
+                                        Command="{Binding ViewModel.IncrementCountInBpmCommand}"
+                                        Icon="{ui:SymbolIcon Add20}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </WrapPanel>
+
+                        <CheckBox
+                            Content="Repetir cuenta al reiniciar Loop A-B"
+                            IsChecked="{Binding ViewModel.CountInOnLoopRepeat, Mode=TwoWay}" />
+                    </StackPanel>
+                </ui:Card>
+
+                <!--  Tarjeta Avanzada: Ecualizador gráfico de 7 bandas y Vocal Remover  -->
+                <ui:Card
+                    Grid.Row="{Binding ViewModel.EqualizerCardRow, Mode=OneWay}"
+                    Margin="0,0,0,16"
+                    Padding="20"
+                    Visibility="{Binding ViewModel.IsAdvancedMode, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <ui:TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource DiscordGreenTextBrush}"
+                                Text="Ecualizador gráfico (7 bandas) y Aislamiento" />
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Margin="0,0,10,0"
+                                Orientation="Horizontal">
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Margin="0,0,4,0"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardUpCommand}"
+                                    CommandParameter="Equalizer"
+                                    Icon="{ui:SymbolIcon ArrowUp20}"
+                                    ToolTip="Subir tarjeta" />
+                                <ui:Button
+                                    Width="28"
+                                    Height="28"
+                                    Padding="0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.MovePracticeCardDownCommand}"
+                                    CommandParameter="Equalizer"
+                                    Icon="{ui:SymbolIcon ArrowDown20}"
+                                    ToolTip="Bajar tarjeta" />
+                            </StackPanel>
+
+                            <ui:Button
+                                Grid.Column="2"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ResetEqCommand}"
+                                Icon="{ui:SymbolIcon ArrowReset24}"
+                                ToolTip="Restablecer ecualizador" />
+                        </Grid>
+
+                        <WrapPanel Margin="0,0,0,14" Orientation="Horizontal">
+                            <ui:Button
+                                Margin="0,0,8,6"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ResetEqCommand}"
+                                Content="Normal" />
+                            <ui:Button
+                                Margin="0,0,8,6"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ApplyEqBassBoostCommand}"
+                                Content="Resaltar Bajo" />
+                            <ui:Button
+                                Margin="0,0,8,6"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ApplyEqGuitarFocusCommand}"
+                                Content="Resaltar Guitarra" />
+                            <ui:Button
+                                Margin="0,0,8,6"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ApplyEqVocalFocusCommand}"
+                                Content="Resaltar Voz" />
+                            <ui:Button
+                                Margin="0,0,8,6"
+                                Appearance="Secondary"
+                                Command="{Binding ViewModel.ApplyEqRockMetalCommand}"
+                                Content="Rock / Metal" />
+                        </WrapPanel>
+
+                        <!--  Curva gráfica en tiempo real  -->
+                        <controls:EqCurvePreview
+                            Height="68"
+                            Margin="0,0,0,14"
+                            BandGains="{Binding ViewModel.EqBandGains, Mode=OneWay}" />
+
+                        <!--  Sliders verticales de 7 bandas  -->
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="46" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!--  Escala dB  -->
+                            <Grid Grid.Column="0" Margin="0,20,6,20">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <ui:TextBlock
+                                    Grid.Row="0"
+                                    VerticalAlignment="Top"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="+12 dB"
+                                    TextAlignment="Right" />
+                                <ui:TextBlock
+                                    Grid.Row="1"
+                                    VerticalAlignment="Center"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="0 dB"
+                                    TextAlignment="Right" />
+                                <ui:TextBlock
+                                    Grid.Row="2"
+                                    VerticalAlignment="Bottom"
+                                    Appearance="Secondary"
+                                    FontTypography="Caption"
+                                    Text="-12 dB"
+                                    TextAlignment="Right" />
+                            </Grid>
+
+                            <UniformGrid Grid.Column="1" Columns="7">
+                                <!--  60 Hz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand0Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand0Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="60 Hz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+
+                                <!--  150 Hz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand1Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand1Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="150 Hz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+
+                                <!--  400 Hz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand2Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand2Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="400 Hz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+
+                                <!--  1 kHz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand3Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand3Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="1 kHz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+
+                                <!--  2.5 kHz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand4Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand4Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="2.5 kHz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+
+                                <!--  6 kHz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand5Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand5Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="6 kHz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+
+                                <!--  12 kHz  -->
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock
+                                        Margin="0,0,0,6"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="{Binding ViewModel.EqBand6Display, Mode=OneWay}"
+                                        TextAlignment="Center" />
+                                    <Slider
+                                        Height="136"
+                                        HorizontalAlignment="Center"
+                                        IsMoveToPointEnabled="True"
+                                        IsSnapToTickEnabled="True"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        TickFrequency="3"
+                                        TickPlacement="Both"
+                                        Value="{Binding ViewModel.EqBand6Db, Mode=TwoWay}" />
+                                    <ui:TextBlock
+                                        Margin="0,6,0,0"
+                                        Appearance="Secondary"
+                                        FontTypography="Caption"
+                                        Text="12 kHz"
+                                        TextAlignment="Center" />
+                                </StackPanel>
+                            </UniformGrid>
+                        </Grid>
 
                         <ui:ToggleSwitch
-                            Grid.Column="1"
-                            Content="Activo"
-                            IsChecked="{Binding ViewModel.IsLoopEnabled, Mode=TwoWay}"
-                            IsEnabled="{Binding ViewModel.CanToggleLoop, Mode=OneWay}" />
-                    </Grid>
-
-                    <WrapPanel Orientation="Horizontal">
-                        <ui:Button
-                            Margin="0,0,8,0"
-                            Appearance="Secondary"
-                            Command="{Binding ViewModel.SetLoopACommand}"
-                            Content="Marcar A" />
+                            Content="Atenuar voz central (Vocal Remover)"
+                            IsChecked="{Binding ViewModel.IsVocalRemoverEnabled, Mode=TwoWay}" />
                         <ui:TextBlock
-                            Margin="0,0,20,0"
-                            VerticalAlignment="Center"
+                            Margin="0,6,0,0"
                             Appearance="Secondary"
-                            FontTypography="Body"
-                            Text="{Binding ViewModel.LoopStartText, Mode=OneWay}" />
+                            FontTypography="Caption"
+                            Text="Reduce elementos paneados al centro (como la voz principal) manteniendo los graves del bajo y bombo."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:Card>
+            </Grid>
+            </StackPanel>
+        </ScrollViewer>
 
-                        <ui:Button
-                            Margin="0,0,8,0"
-                            Appearance="Secondary"
-                            Command="{Binding ViewModel.SetLoopBCommand}"
-                            Content="Marcar B" />
-                        <ui:TextBlock
-                            Margin="0,0,20,0"
-                            VerticalAlignment="Center"
-                            Appearance="Secondary"
-                            FontTypography="Body"
-                            Text="{Binding ViewModel.LoopEndText, Mode=OneWay}" />
+        <!--  Panel lateral derecho: Playlist activa  -->
+        <Border
+            Grid.Column="1"
+            Width="300"
+            Margin="16,0,0,8"
+            Padding="16"
+            VerticalAlignment="Stretch"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Visibility="{Binding ViewModel.IsPlaylistPanelVisible, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-                        <ui:Button
-                            Appearance="Secondary"
-                            Command="{Binding ViewModel.ClearLoopCommand}"
-                            Content="Limpiar"
-                            Icon="{ui:SymbolIcon Dismiss24}" />
-                    </WrapPanel>
+                <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                    <ui:TextBlock
+                        FontTypography="BodyStrong"
+                        Foreground="{DynamicResource DiscordFuchsiaTextBrush}"
+                        Text="Playlist" />
+                    <ui:TextBlock
+                        Margin="0,2,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="{Binding Playlists.SelectedPlaylistSummary, Mode=OneWay}"
+                        Visibility="{Binding Playlists.HasSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
                 </StackPanel>
-            </ui:Card>
-        </StackPanel>
-    </ScrollViewer>
+
+                <ComboBox
+                    Grid.Row="1"
+                    Margin="0,0,0,12"
+                    DisplayMemberPath="Name"
+                    ItemsSource="{Binding Playlists.Playlists, Mode=OneWay}"
+                    SelectedItem="{Binding Playlists.SelectedPlaylist, Mode=TwoWay}"
+                    Visibility="{Binding Playlists.HasPlaylists, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+
+                <ScrollViewer
+                    x:Name="PlaylistSidebarScrollViewer"
+                    Grid.Row="2"
+                    PreviewMouseWheel="PlaylistSidebarScrollViewer_PreviewMouseWheel"
+                    VerticalScrollBarVisibility="Auto"
+                    Visibility="{Binding Playlists.HasSelectedPlaylist, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <ItemsControl ItemsSource="{Binding Playlists.SelectedTracks, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Margin="0,0,0,6"
+                                    Padding="8"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCurrentTrack}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentCyanSoftBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <ui:Button
+                                            Grid.Column="0"
+                                            Width="28"
+                                            Height="28"
+                                            Margin="0,0,8,0"
+                                            Padding="0"
+                                            Background="{DynamicResource PlayButtonGradientBrush}"
+                                            BorderThickness="0"
+                                            Command="{Binding DataContext.Playlists.PlayFromTrackCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding}"
+                                            CornerRadius="14"
+                                            Foreground="#06141B"
+                                            ToolTip="Reproducir o pausar">
+                                            <ui:SymbolIcon FontSize="13">
+                                                <ui:SymbolIcon.Style>
+                                                    <Style TargetType="ui:SymbolIcon">
+                                                        <Setter Property="Symbol" Value="Play20" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                <Setter Property="Symbol" Value="Pause20" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ui:SymbolIcon.Style>
+                                            </ui:SymbolIcon>
+                                        </ui:Button>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <ui:TextBlock
+                                                FontTypography="Caption"
+                                                FontWeight="SemiBold"
+                                                Text="{Binding Title, Mode=OneWay}"
+                                                TextTrimming="CharacterEllipsis">
+                                                <ui:TextBlock.Style>
+                                                    <Style TargetType="ui:TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrentTrack}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ui:TextBlock.Style>
+                                            </ui:TextBlock>
+                                            <ui:TextBlock
+                                                Appearance="Secondary"
+                                                FontSize="11"
+                                                Text="{Binding ArtistDisplay, Mode=OneWay}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+
+                                        <ui:TextBlock
+                                            Grid.Column="2"
+                                            Margin="6,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Appearance="Secondary"
+                                            FontSize="11"
+                                            Text="{Binding DurationText, Mode=OneWay}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel
+                    Grid.Row="2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="{Binding Playlists.IsPlaylistsEmpty, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <ui:SymbolIcon
+                        Margin="0,0,0,6"
+                        FontSize="24"
+                        Opacity="0.6"
+                        Symbol="AppsList24" />
+                    <ui:TextBlock
+                        HorizontalAlignment="Center"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="No hay playlists creadas."
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel
+                    Grid.Row="2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="{Binding Playlists.IsSelectedPlaylistEmpty, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <ui:SymbolIcon
+                        Margin="0,0,0,6"
+                        FontSize="24"
+                        Opacity="0.6"
+                        Symbol="MusicNote224" />
+                    <ui:TextBlock
+                        HorizontalAlignment="Center"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Esta playlist no tiene canciones."
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
 </Page>

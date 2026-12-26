@@ -1,8 +1,11 @@
+using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using PitchDrop.Desktop.ViewModels;
 using PitchDrop.Desktop.Views.Pages;
@@ -23,7 +26,27 @@ public partial class MainWindow : FluentWindow
         ".mp3", ".m4a", ".wav", ".aac", ".wma", ".flac", ".ogg"
     };
 
+    private const int WmHotKey = 0x0312;
+    private const uint ModNone = 0x0000;
+    private const uint VkMediaNextTrack = 0xB0;
+    private const uint VkMediaPrevTrack = 0xB1;
+    private const uint VkMediaStop = 0xB2;
+    private const uint VkMediaPlayPause = 0xB3;
+
+    private const int HotKeyMediaPlayPause = 9001;
+    private const int HotKeyMediaStop = 9002;
+    private const int HotKeyMediaNext = 9003;
+    private const int HotKeyMediaPrev = 9004;
+
     private readonly INavigationService _navigationService;
+    private HwndSource? _hwndSource;
+    private bool _mediaHotKeysRegistered;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(nint hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterHotKey(nint hWnd, int id);
 
     /// <summary>
     /// ViewModel asociado a la ventana principal.
@@ -50,7 +73,99 @@ public partial class MainWindow : FluentWindow
         _navigationService.SetNavigationControl(RootNavigation);
         RootNavigation.Navigated += OnRootNavigationNavigated;
 
+        SourceInitialized += OnSourceInitialized;
+        ViewModel.Player.PropertyChanged += OnPlayerPropertyChanged;
         Loaded += OnLoaded;
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        nint handle = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(handle);
+        _hwndSource?.AddHook(WndProc);
+        UpdateMediaHotKeys();
+    }
+
+    private void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PlayerViewModel.HasTrack))
+        {
+            UpdateMediaHotKeys();
+        }
+    }
+
+    private void UpdateMediaHotKeys()
+    {
+        if (_hwndSource is null)
+        {
+            return;
+        }
+
+        if (ViewModel.Player.HasTrack && !_mediaHotKeysRegistered)
+        {
+            RegisterHotKey(_hwndSource.Handle, HotKeyMediaPlayPause, ModNone, VkMediaPlayPause);
+            RegisterHotKey(_hwndSource.Handle, HotKeyMediaStop, ModNone, VkMediaStop);
+            RegisterHotKey(_hwndSource.Handle, HotKeyMediaNext, ModNone, VkMediaNextTrack);
+            RegisterHotKey(_hwndSource.Handle, HotKeyMediaPrev, ModNone, VkMediaPrevTrack);
+            _mediaHotKeysRegistered = true;
+        }
+        else if (!ViewModel.Player.HasTrack && _mediaHotKeysRegistered)
+        {
+            UnregisterMediaHotKeys();
+        }
+    }
+
+    private void UnregisterMediaHotKeys()
+    {
+        if (_hwndSource is null || !_mediaHotKeysRegistered)
+        {
+            return;
+        }
+
+        UnregisterHotKey(_hwndSource.Handle, HotKeyMediaPlayPause);
+        UnregisterHotKey(_hwndSource.Handle, HotKeyMediaStop);
+        UnregisterHotKey(_hwndSource.Handle, HotKeyMediaNext);
+        UnregisterHotKey(_hwndSource.Handle, HotKeyMediaPrev);
+        _mediaHotKeysRegistered = false;
+    }
+
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        if (msg == WmHotKey)
+        {
+            switch ((int)wParam)
+            {
+                case HotKeyMediaPlayPause:
+                    ViewModel.TogglePlayPauseCommand.Execute(null);
+                    handled = true;
+                    break;
+                case HotKeyMediaStop:
+                    ViewModel.StopPlaybackCommand.Execute(null);
+                    handled = true;
+                    break;
+                case HotKeyMediaNext:
+                    ViewModel.NextTrackCommand.Execute(null);
+                    handled = true;
+                    break;
+                case HotKeyMediaPrev:
+                    ViewModel.PreviousTrackCommand.Execute(null);
+                    handled = true;
+                    break;
+            }
+        }
+
+        return nint.Zero;
+    }
+
+    /// <inheritdoc />
+    protected override void OnClosed(EventArgs e)
+    {
+        UnregisterMediaHotKeys();
+        _hwndSource?.RemoveHook(WndProc);
+        _hwndSource = null;
+        SourceInitialized -= OnSourceInitialized;
+        ViewModel.Player.PropertyChanged -= OnPlayerPropertyChanged;
+        base.OnClosed(e);
     }
 
     private void OnRootNavigationNavigated(NavigationView sender, NavigatedEventArgs args)
@@ -66,6 +181,27 @@ public partial class MainWindow : FluentWindow
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        switch (e.Key)
+        {
+            case Key.MediaPlayPause:
+            case Key.Play:
+                ViewModel.TogglePlayPauseCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case Key.MediaStop:
+                ViewModel.StopPlaybackCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case Key.MediaNextTrack:
+                ViewModel.NextTrackCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case Key.MediaPreviousTrack:
+                ViewModel.PreviousTrackCommand.Execute(null);
+                e.Handled = true;
+                return;
+        }
+
         if (IsTextInputElement(e.OriginalSource) || IsTextInputElement(Keyboard.FocusedElement))
         {
             return;

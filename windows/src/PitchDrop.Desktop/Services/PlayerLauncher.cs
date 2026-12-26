@@ -38,6 +38,15 @@ public sealed class PlayerLauncher(PlayerViewModel playerViewModel, INavigationS
     }
 
     /// <inheritdoc />
+    public void Stop()
+    {
+        if (_playerViewModel.StopCommand.CanExecute(null))
+        {
+            _playerViewModel.StopCommand.Execute(null);
+        }
+    }
+
+    /// <inheritdoc />
     public void SeekRelative(TimeSpan delta)
     {
         _playerViewModel.SeekRelative(delta);

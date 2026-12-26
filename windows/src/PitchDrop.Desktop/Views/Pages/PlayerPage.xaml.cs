@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using PitchDrop.Desktop.ViewModels;
 using Wpf.Ui.Abstractions.Controls;
 
@@ -18,53 +19,65 @@ public partial class PlayerPage : Page, INavigableView<PlayerViewModel>
     public PlayerViewModel ViewModel { get; }
 
     /// <summary>
+    /// ViewModel compartido de playlists para el panel lateral derecho.
+    /// </summary>
+    public PlaylistsViewModel Playlists { get; }
+
+    /// <summary>
     /// Inicializa una nueva instancia de <see cref="PlayerPage"/>.
     /// </summary>
-    public PlayerPage(PlayerViewModel viewModel)
+    public PlayerPage(PlayerViewModel viewModel, PlaylistsViewModel playlistsViewModel)
     {
         ViewModel = viewModel;
+        Playlists = playlistsViewModel;
         DataContext = this;
         InitializeComponent();
-
-        // IsMoveToPointEnabled="True" marca PreviewMouseLeftButtonDown como Handled antes de los handlers XAML.
-        SeekSlider.AddHandler(
-            UIElement.PreviewMouseLeftButtonDownEvent,
-            new MouseButtonEventHandler(SeekSlider_PreviewMouseLeftButtonDown),
-            handledEventsToo: true);
-
-        SeekSlider.AddHandler(
-            UIElement.PreviewMouseLeftButtonUpEvent,
-            new MouseButtonEventHandler(SeekSlider_PreviewMouseLeftButtonUp),
-            handledEventsToo: true);
-
-        SeekSlider.AddHandler(
-            Thumb.DragStartedEvent,
-            new DragStartedEventHandler(SeekSlider_DragStarted),
-            handledEventsToo: true);
-
-        SeekSlider.AddHandler(
-            Thumb.DragCompletedEvent,
-            new DragCompletedEventHandler(SeekSlider_DragCompleted),
-            handledEventsToo: true);
     }
 
-    private void SeekSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void WaveformBar_SeekStarted(object? sender, EventArgs e)
     {
         ViewModel.BeginSeekCommand.Execute(null);
     }
 
-    private void SeekSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void WaveformBar_SeekCompleted(object? sender, double targetSeconds)
     {
-        ViewModel.EndSeekCommand.Execute(SeekSlider.Value);
+        ViewModel.EndSeekCommand.Execute(targetSeconds);
     }
 
-    private void SeekSlider_DragStarted(object sender, DragStartedEventArgs e)
+    private void PlayerScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        ViewModel.BeginSeekCommand.Execute(null);
+        ForwardMouseWheelIfNotScrollable(PlayerScrollViewer, e);
     }
 
-    private void SeekSlider_DragCompleted(object sender, DragCompletedEventArgs e)
+    private void PlaylistSidebarScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        ViewModel.EndSeekCommand.Execute(SeekSlider.Value);
+        ForwardMouseWheelIfNotScrollable(PlaylistSidebarScrollViewer, e);
+    }
+
+    private static void ForwardMouseWheelIfNotScrollable(ScrollViewer scrollViewer, MouseWheelEventArgs e)
+    {
+        if (e.Handled)
+        {
+            return;
+        }
+
+        bool canScrollUp = e.Delta > 0 && scrollViewer.VerticalOffset > 0;
+        bool canScrollDown = e.Delta < 0 && scrollViewer.VerticalOffset < scrollViewer.ScrollableHeight;
+
+        if (scrollViewer.ScrollableHeight > 0 && (canScrollUp || canScrollDown))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (VisualTreeHelper.GetParent(scrollViewer) is UIElement parent)
+        {
+            var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+                Source = scrollViewer
+            };
+            parent.RaiseEvent(forwarded);
+        }
     }
 }

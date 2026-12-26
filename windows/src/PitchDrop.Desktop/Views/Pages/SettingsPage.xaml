@@ -15,7 +15,10 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        x:Name="SettingsScrollViewer"
+        PreviewMouseWheel="SettingsScrollViewer_PreviewMouseWheel"
+        VerticalScrollBarVisibility="Auto">
         <StackPanel
             MaxWidth="880"
             Margin="0,0,0,24"
@@ -201,11 +204,61 @@
                         FontTypography="Caption"
                         Text="A / B: Marcar punto A o punto B del loop" />
                     <ui:TextBlock
+                        Margin="0,4,0,0"
+                        Appearance="Secondary"
+                        FontTypography="Caption"
+                        Text="Teclas multimedia del teclado: Play/Pause, Stop, Anterior y Siguiente (incluso en segundo plano)" />
+                    <ui:TextBlock
                         Margin="0,8,0,0"
                         Appearance="Secondary"
                         FontTypography="Caption"
                         Text="Arrastra un archivo de audio (.mp3, .m4a, .wav, .flac) o una URL a la ventana para cargarlo."
                         TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:Card>
+
+            <!--  Acerca de  -->
+            <ui:Card Margin="0,16,0,0" Padding="20">
+                <StackPanel>
+                    <ui:TextBlock
+                        Margin="0,0,0,12"
+                        FontTypography="BodyStrong"
+                        Text="Acerca de" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Image
+                            Grid.Column="0"
+                            Width="48"
+                            Height="48"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            Source="pack://application:,,,/Assets/pitchdrop.png" />
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <ui:TextBlock
+                                FontTypography="Subtitle"
+                                Text="PitchDrop" />
+                            <ui:TextBlock
+                                Appearance="Secondary"
+                                FontTypography="Caption"
+                                Text="{Binding ViewModel.AppVersionText, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Margin="0,6,0,0"
+                                FontTypography="BodyStrong"
+                                Text="{Binding ViewModel.CreditsText, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Margin="0,2,0,0"
+                                Appearance="Secondary"
+                                FontTypography="Caption"
+                                Text="{Binding ViewModel.PublishDateText, Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </ui:Card>
         </StackPanel>

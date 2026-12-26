@@ -122,6 +122,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private void TogglePlayPause() => _playerLauncher.TogglePlayPause();
 
     [RelayCommand]
+    private void StopPlayback() => _playerLauncher.Stop();
+
+    [RelayCommand]
     private void SeekBackward() => _playerLauncher.SeekRelative(TimeSpan.FromSeconds(-5));
 
     [RelayCommand]

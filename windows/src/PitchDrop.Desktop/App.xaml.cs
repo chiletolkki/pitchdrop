@@ -65,6 +65,8 @@ public partial class App : Application
 
         // Servicios de Fase 1 (Audio y diálogos)
         services.AddSingleton<IAudioEngine, NAudioEngine>();
+        services.AddSingleton<ICountInService, CountInClickService>();
+        services.AddSingleton<IWaveformGenerator, WaveformGenerator>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
 
         // Servicios de Fase 2 (Descargas y configuración)

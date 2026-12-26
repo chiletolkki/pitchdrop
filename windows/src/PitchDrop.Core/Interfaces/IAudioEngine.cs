@@ -26,6 +26,24 @@ public interface IAudioEngine : IDisposable
     float Pan { get; set; }
 
     /// <summary>
+    /// Indica si la atenuación de voz central está habilitada.
+    /// </summary>
+    bool IsVocalRemoverEnabled { get; set; }
+
+    /// <summary>
+    /// Establece la ganancia en dB (-12.0 a +12.0) de una banda del ecualizador (0 a 6).
+    /// </summary>
+    /// <param name="bandIndex">Índice de banda (0 = 60 Hz .. 6 = 12 kHz).</param>
+    /// <param name="gainDb">Ganancia en decibelios.</param>
+    void SetEqBandGain(int bandIndex, float gainDb);
+
+    /// <summary>
+    /// Obtiene la ganancia actual en dB de una banda del ecualizador (0 a 6).
+    /// </summary>
+    /// <param name="bandIndex">Índice de banda (0 a 6).</param>
+    float GetEqBandGain(int bandIndex);
+
+    /// <summary>
     /// Obtiene la posición actual de reproducción.
     /// </summary>
     TimeSpan CurrentTime { get; }
@@ -59,6 +77,11 @@ public interface IAudioEngine : IDisposable
     /// Se produce cuando la reproducción se detiene.
     /// </summary>
     event EventHandler? PlaybackStopped;
+
+    /// <summary>
+    /// Se produce cada vez que el loop A-B completa una iteración y vuelve al punto A.
+    /// </summary>
+    event EventHandler? LoopIterationCompleted;
 
     /// <summary>
     /// Carga un archivo de audio local para su reproducción.

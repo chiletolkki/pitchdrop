@@ -21,11 +21,14 @@ public sealed class NAudioEngine : IAudioEngine
     private IWavePlayer? _outputDevice;
     private AudioFileReader? _audioFileReader;
     private SoundTouchWaveProvider? _soundTouchProvider;
+    private PracticeDspSampleProvider? _dspProvider;
 
     private double _pitchSemitones;
     private double _tempoPercent = 100.0;
     private float _volume = 1.0f;
     private float _pan;
+    private readonly float[] _eqBandGains = new float[PracticeDspSampleProvider.BandCount];
+    private bool _isVocalRemoverEnabled;
 
     private TimeSpan? _loopStart;
     private TimeSpan? _loopEnd;
@@ -33,6 +36,9 @@ public sealed class NAudioEngine : IAudioEngine
 
     private bool _disposed;
     private volatile bool _suppressPlaybackStopped;
+
+    /// <inheritdoc />
+    public event EventHandler? LoopIterationCompleted;
 
     /// <inheritdoc />
     public double PitchSemitones
@@ -138,6 +144,65 @@ public sealed class NAudioEngine : IAudioEngine
             if (provider is not null)
             {
                 provider.Pan = clamped;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetEqBandGain(int bandIndex, float gainDb)
+    {
+        if (bandIndex < 0 || bandIndex >= PracticeDspSampleProvider.BandCount)
+        {
+            return;
+        }
+
+        float clamped = Math.Clamp(gainDb, -12.0f, 12.0f);
+        PracticeDspSampleProvider? dsp;
+        lock (_lock)
+        {
+            _eqBandGains[bandIndex] = clamped;
+            dsp = _dspProvider;
+        }
+
+        dsp?.SetBandGain(bandIndex, clamped);
+    }
+
+    /// <inheritdoc />
+    public float GetEqBandGain(int bandIndex)
+    {
+        if (bandIndex < 0 || bandIndex >= PracticeDspSampleProvider.BandCount)
+        {
+            return 0.0f;
+        }
+
+        lock (_lock)
+        {
+            return _eqBandGains[bandIndex];
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsVocalRemoverEnabled
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _isVocalRemoverEnabled;
+            }
+        }
+        set
+        {
+            PracticeDspSampleProvider? dsp;
+            lock (_lock)
+            {
+                _isVocalRemoverEnabled = value;
+                dsp = _dspProvider;
+            }
+
+            if (dsp is not null)
+            {
+                dsp.IsVocalRemoverEnabled = value;
             }
         }
     }
@@ -271,12 +336,16 @@ public sealed class NAudioEngine : IAudioEngine
         double tempo;
         float volume;
         float pan;
+        float[] eqGains = new float[PracticeDspSampleProvider.BandCount];
+        bool vocalRemover;
         lock (_lock)
         {
             pitch = _pitchSemitones;
             tempo = _tempoPercent;
             volume = _volume;
             pan = _pan;
+            Array.Copy(_eqBandGains, eqGains, PracticeDspSampleProvider.BandCount);
+            vocalRemover = _isVocalRemoverEnabled;
         }
 
         AudioFileReader? reader = null;
@@ -301,14 +370,24 @@ public sealed class NAudioEngine : IAudioEngine
                 Pan = pan
             };
 
+            var dsp = new PracticeDspSampleProvider(soundTouch)
+            {
+                IsVocalRemoverEnabled = vocalRemover
+            };
+            for (int i = 0; i < PracticeDspSampleProvider.BandCount; i++)
+            {
+                dsp.SetBandGain(i, eqGains[i]);
+            }
+
             output = new WaveOut();
             output.PlaybackStopped += OnOutputDevicePlaybackStopped;
-            output.Init(soundTouch);
+            output.Init(dsp);
 
             lock (_lock)
             {
                 _audioFileReader = reader;
                 _soundTouchProvider = soundTouch;
+                _dspProvider = dsp;
                 _outputDevice = output;
             }
         }
@@ -485,6 +564,7 @@ public sealed class NAudioEngine : IAudioEngine
         if (reader.CurrentTime >= effectiveEnd)
         {
             reader.CurrentTime = start.Value;
+            ThreadPool.QueueUserWorkItem(_ => LoopIterationCompleted?.Invoke(this, EventArgs.Empty));
             return true;
         }
 
@@ -513,6 +593,7 @@ public sealed class NAudioEngine : IAudioEngine
             _outputDevice = null;
             _audioFileReader = null;
             _soundTouchProvider = null;
+            _dspProvider = null;
         }
 
         // Liberar fuera de _lock para evitar deadlocks con el hilo de reproducción de WaveOutEvent.

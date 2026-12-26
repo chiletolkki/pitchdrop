@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.IO;
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PitchDrop.Core.Interfaces;
@@ -78,6 +81,48 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// Estado legible de <c>ffmpeg.exe</c>.
     /// </summary>
     public string FfmpegStatusText => IsFfmpegAvailable ? "ffmpeg.exe: Disponible" : "ffmpeg.exe: No encontrado";
+
+    /// <summary>
+    /// Versión legible de la aplicación.
+    /// </summary>
+    public string AppVersionText
+    {
+        get
+        {
+            Version? version = Assembly.GetExecutingAssembly().GetName().Version;
+            return version is not null
+                ? $"Versión {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
+                : "Versión 1.0.0";
+        }
+    }
+
+    /// <summary>
+    /// Créditos de creación de la aplicación.
+    /// </summary>
+    public string CreditsText => "Creado por Sebastián Suárez y Gemini";
+
+    /// <summary>
+    /// Fecha de publicación/compilación incrustada en el ensamblado.
+    /// </summary>
+    public string PublishDateText
+    {
+        get
+        {
+            string? buildDate = Assembly.GetExecutingAssembly()
+                .GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(attr => string.Equals(attr.Key, "BuildDate", StringComparison.OrdinalIgnoreCase))
+                ?.Value;
+
+            if (string.IsNullOrWhiteSpace(buildDate) && !string.IsNullOrWhiteSpace(Environment.ProcessPath) && File.Exists(Environment.ProcessPath))
+            {
+                buildDate = File.GetLastWriteTime(Environment.ProcessPath).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            }
+
+            return string.IsNullOrWhiteSpace(buildDate)
+                ? "Fecha de publicación: desconocida"
+                : $"Fecha de publicación: {buildDate}";
+        }
+    }
 
     private bool CanUpdateYtDlp() => !IsUpdatingYtDlp;
 
